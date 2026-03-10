@@ -57,6 +57,58 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define LASER_EN3_Pin GPIO_PIN_2
+#define LASER_EN3_GPIO_Port GPIOE
+#define LASER_EN2_Pin GPIO_PIN_3
+#define LASER_EN2_GPIO_Port GPIOE
+#define LASER_EN1_Pin GPIO_PIN_4
+#define LASER_EN1_GPIO_Port GPIOE
+#define RS485_DIR1_Pin GPIO_PIN_5
+#define RS485_DIR1_GPIO_Port GPIOE
+#define RS485_DIR2_Pin GPIO_PIN_6
+#define RS485_DIR2_GPIO_Port GPIOE
+#define RS485_DIR3_Pin GPIO_PIN_13
+#define RS485_DIR3_GPIO_Port GPIOC
+#define RS485_DIR4_Pin GPIO_PIN_14
+#define RS485_DIR4_GPIO_Port GPIOC
+#define LED_ERR_Pin GPIO_PIN_7
+#define LED_ERR_GPIO_Port GPIOF
+#define LED_RUN_Pin GPIO_PIN_8
+#define LED_RUN_GPIO_Port GPIOF
+#define DAC_CS1_Pin GPIO_PIN_3
+#define DAC_CS1_GPIO_Port GPIOG
+#define DAC_CS2_Pin GPIO_PIN_6
+#define DAC_CS2_GPIO_Port GPIOG
+#define LASER_ALL_EN_Pin GPIO_PIN_15
+#define LASER_ALL_EN_GPIO_Port GPIOA
+#define LASER_ALL_RDY_Pin GPIO_PIN_2
+#define LASER_ALL_RDY_GPIO_Port GPIOD
+#define LASER_EN16_Pin GPIO_PIN_3
+#define LASER_EN16_GPIO_Port GPIOD
+#define LASER_EN15_Pin GPIO_PIN_4
+#define LASER_EN15_GPIO_Port GPIOD
+#define LASER_EN14_Pin GPIO_PIN_5
+#define LASER_EN14_GPIO_Port GPIOD
+#define LASER_EN13_Pin GPIO_PIN_6
+#define LASER_EN13_GPIO_Port GPIOD
+#define LASER_EN12_Pin GPIO_PIN_7
+#define LASER_EN12_GPIO_Port GPIOD
+#define LASER_EN11_Pin GPIO_PIN_9
+#define LASER_EN11_GPIO_Port GPIOG
+#define LASER_EN10_Pin GPIO_PIN_10
+#define LASER_EN10_GPIO_Port GPIOG
+#define LASER_EN9_Pin GPIO_PIN_12
+#define LASER_EN9_GPIO_Port GPIOG
+#define LASER_EN8_Pin GPIO_PIN_15
+#define LASER_EN8_GPIO_Port GPIOG
+#define LASER_EN7_Pin GPIO_PIN_6
+#define LASER_EN7_GPIO_Port GPIOB
+#define LASER_EN6_Pin GPIO_PIN_7
+#define LASER_EN6_GPIO_Port GPIOB
+#define LASER_EN5_Pin GPIO_PIN_8
+#define LASER_EN5_GPIO_Port GPIOB
+#define LASER_EN4_Pin GPIO_PIN_9
+#define LASER_EN4_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
