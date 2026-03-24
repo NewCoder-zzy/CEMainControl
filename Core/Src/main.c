@@ -21,15 +21,16 @@
 #include "adc.h"
 #include "can.h"
 #include "dma.h"
+#include "eth.h"
 #include "i2c.h"
-#include "lwip.h"
+#include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "app.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -102,9 +103,12 @@ int main(void)
   MX_TIM1_Init();
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
-  MX_LWIP_Init();
+  MX_SPI1_Init();
+  MX_SPI3_Init();
+  //MX_ETH_Init();
   /* USER CODE BEGIN 2 */
-
+  app_init();
+  app_run();
   /* USER CODE END 2 */
 
   /* Infinite loop */

@@ -1,13 +1,28 @@
 #include "DNA.h"
-#include "DataStruct.h"
 #include "usart.h"
-#include "SEGGER_RTT.h"
-#include "SEGGER_RTT_Conf.h"
+#include "wk2124.h"
 
-static UART_HandleTypeDef *dna_uart = NULL;
-static uint8_t rx_buffer[RX_BUFFER_SIZE];
-static uint8_t rx_len = 0;
-static uint8_t rx_complete = 0;
+
+
+extern uint16_t rx_len = 0;
+extern uint8_t rx_complete = 0;
+
+
+/**
+ * @brief 清空接收缓冲区 (新增函数)是否需要
+ */
+static void DNA_ClearRxBuffer(uint8_t wk_port)
+{
+    rx_len = 0;
+    rx_complete = 0;
+    
+    // 从WK2124 FIFO中读取所有剩余数据并丢弃
+    uint8_t temp[256];
+    while(WK2124_GetRxCount(wk_port) > 0) 
+    {
+        WK2124_ReceiveArray(wk_port, temp, sizeof(temp));
+    }
+}
 
 /**
  * @brief 计算校验和 (根据协议: 累加和取反+1, 然后bit7清零, bit6置1)
@@ -133,14 +148,10 @@ static int DNA_ParseResponse(uint8_t* response, uint16_t len,
 /**
  * @brief 初始化DNA模块
  */
-void DNA_Init(UART_HandleTypeDef *huart)
+void DNA_Init()
 {
-    dna_uart = huart;
     rx_len = 0;
     rx_complete = 0;
-    
-    // 启动中断接收
-    HAL_UART_Receive_IT(dna_uart, rx_buffer, 1);
 }
 
 /**
@@ -152,7 +163,7 @@ void DNA_Init(UART_HandleTypeDef *huart)
  * @param resp_len 缓冲区大小
  * @return 状态码
  */
-int DNA_SendCommand(uint8_t addr, const char* cmd, const char* args, char* response, uint16_t resp_len)
+int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* args, char* response, uint16_t resp_len)
 {
     uint8_t tx_cmd[32];
     uint16_t tx_len;
@@ -164,11 +175,15 @@ int DNA_SendCommand(uint8_t addr, const char* cmd, const char* args, char* respo
         return DNA_ERR_ADDR;
     }
     
+    DNA_ClearRxBuffer(wk_port);  // 发送前清空接收缓冲区？？？？？？
+
     // 构建命令
     tx_len = DNA_BuildCommand(addr, cmd, args, tx_cmd);
     
     // 发送命令
-    HAL_UART_Transmit(dna_uart, tx_cmd, tx_len, CMD_TIMEOUT);
+    if(WK2124_SendArray(wk_port, tx_cmd, tx_len) != HAL_OK) {
+        return DNA_ERR_TIMEOUT;
+    }
     
     // 等待接收响应
     tick_start = HAL_GetTick();
@@ -180,7 +195,7 @@ int DNA_SendCommand(uint8_t addr, const char* cmd, const char* args, char* respo
             
             // 复制接收到的数据
             for(uint16_t i = 0; i < rx_len && i < sizeof(rx_data); i++) {
-                rx_data[i] = rx_buffer[i];
+                rx_data[i] = rx_buffer[wk_port-1][i];
             }
             
             // 解析响应
@@ -205,19 +220,20 @@ int DNA_SendCommand(uint8_t addr, const char* cmd, const char* args, char* respo
     return DNA_ERR_TIMEOUT;
 }
 
+
 /**
  * @brief 设置电源地址
  * @param current_addr 当前地址
  * @param new_addr 新地址
  * @return 状态码
  */
-int DNA_SetAddress(uint8_t current_addr, uint8_t new_addr)
+int DNA_SetAddress(uint8_t wk_port,uint8_t current_addr, uint8_t new_addr)
 {
     char args[8];
     char response[16];
     
     sprintf(args, "%02X", new_addr);
-    int ret = DNA_SendCommand(current_addr, CMD_SET_ADDR, args, response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,current_addr, CMD_SET_ADDR, args, response, sizeof(response));
     
     if(ret == DNA_OK && response[0] == '$') {
         return DNA_OK;
@@ -231,10 +247,10 @@ int DNA_SetAddress(uint8_t current_addr, uint8_t new_addr)
  * @param status 状态结构体指针
  * @return 状态码
  */
-int DNA_ReadStatus(uint8_t addr, DNA_Status_t *status)
+int DNA_ReadStatus(uint8_t wk_port,uint8_t addr, DNA_Status_t *status)
 {
     char response[32];
-    int ret = DNA_SendCommand(addr, CMD_READ_STATUS, NULL, response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,addr, CMD_READ_STATUS, NULL, response, sizeof(response));
     
     if(ret == DNA_OK) {
         // 解析响应格式: ARG1,ARG2
@@ -267,13 +283,13 @@ int DNA_ReadStatus(uint8_t addr, DNA_Status_t *status)
  * @param on 1:开, 0:关
  * @return 状态码
  */
-int DNA_HVControl(uint8_t addr, uint8_t on)
+int DNA_HVControl(uint8_t wk_port,uint8_t addr, uint8_t on)
 {
     char args[4];
     char response[8];
     
     sprintf(args, "%d", on ? 1 : 0);
-    int ret = DNA_SendCommand(addr, CMD_HV_ONOFF, args, response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,addr, CMD_HV_ONOFF, args, response, sizeof(response));
     
     if(ret == DNA_OK && response[0] == '$') {
         return DNA_OK;
@@ -287,13 +303,13 @@ int DNA_HVControl(uint8_t addr, uint8_t on)
  * @param remote 1:远程模式, 0:本地模式
  * @return 状态码
  */
-int DNA_SetMode(uint8_t addr, uint8_t remote)
+int DNA_SetMode(uint8_t wk_port, uint8_t addr, uint8_t remote)
 {
     char args[4];
     char response[8];
     
     sprintf(args, "%d", remote ? 1 : 0);
-    int ret = DNA_SendCommand(addr, CMD_MODE, args, response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,addr, CMD_MODE, args, response, sizeof(response));
     
     if(ret == DNA_OK && response[0] == '$') {
         return DNA_OK;
@@ -308,14 +324,14 @@ int DNA_SetMode(uint8_t addr, uint8_t remote)
  * @param current 电流给定值(0-54600)
  * @return 状态码
  */
-int DNA_SetGiven(uint8_t addr, uint16_t hv, uint16_t current)
+int DNA_SetGiven(uint8_t wk_port, uint8_t addr, uint16_t hv, uint16_t current)
 {
     char args[32];
     char response[8];
     
     // 格式: 5,高压,电流,0,0
     sprintf(args, "5,%d,%d,0,0", hv, current);
-    int ret = DNA_SendCommand(addr, CMD_SET_GIVE, args, response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,addr, CMD_SET_GIVE, args, response, sizeof(response));
     
     if(ret == DNA_OK && response[0] == '$') {
         return DNA_OK;
@@ -330,10 +346,10 @@ int DNA_SetGiven(uint8_t addr, uint16_t hv, uint16_t current)
  * @param current 返回电流给定值
  * @return 状态码
  */
-int DNA_ReadGiven(uint8_t addr, uint16_t *hv, uint16_t *current)
+int DNA_ReadGiven(uint8_t wk_port,uint8_t addr, uint16_t *hv, uint16_t *current)
 {
     char response[32];
-    int ret = DNA_SendCommand(addr, CMD_READ_GIVE, "5", response, sizeof(response));
+    int ret = DNA_SendCommand(wk_port,addr, CMD_READ_GIVE, "5", response, sizeof(response));
     
     if(ret == DNA_OK) {
         // 格式: 5,高压,电流,备用,备用,备用
@@ -353,41 +369,6 @@ int DNA_ReadGiven(uint8_t addr, uint16_t *hv, uint16_t *current)
     return ret;
 }
 
-/**
- * @brief 串口接收中断回调(在stm32f1xx_it.c中调用)
- */
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-{
-    if(huart == dna_uart) {
-        static uint8_t receiving = 0;
-        uint8_t data = rx_buffer[0];
-        
-        if(data == STX) {
-            // 开始新帧
-            receiving = 1;
-            rx_len = 0;
-            rx_buffer[rx_len++] = data;
-        }
-        else if(receiving) {
-            rx_buffer[rx_len++] = data;
-            
-            if(data == ETX) {
-                // 帧接收完成
-                receiving = 0;
-                rx_complete = 1;
-            }
-            else if(rx_len >= RX_BUFFER_SIZE) {
-                // 缓冲区满
-                receiving = 0;
-                rx_len = 0;
-            }
-        }
-        
-        // 继续接收
-        HAL_UART_Receive_IT(dna_uart, rx_buffer, 1);
-    }
-}
-
 
 
 
@@ -396,40 +377,45 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 
 extern UART_HandleTypeDef huart1;
 
-void DNA_Test(void)
+void DNA_Test(uint8_t wk_port)
 {
     DNA_Status_t status;
     int ret;
     
     // 初始化
-    DNA_Init(&huart1);
+    DNA_Init();
+    WK2124_Init();
+    WK2124_Port_Init(1, 9600, 8, 1, 0);
+    WK2124_Port_Init(2, 9600, 8, 1, 0);
+    WK2124_Port_Init(3, 9600, 8, 1, 0);
+    WK2124_Port_Init(4, 9600, 8, 1, 0);
     
     // 1. 设置电源地址(将地址0x10改为0x01)
-    ret = DNA_SetAddress(0x10, 0x01);
+    ret = DNA_SetAddress(wk_port, 0x10, 0x01);
     if(ret == DNA_OK) {
         printf("地址设置成功\r\n");
     }
     
     // 2. 设置为远程模式
-    ret = DNA_SetMode(0x01, 1);
+    ret = DNA_SetMode(wk_port, 0x01, 1);
     if(ret == DNA_OK) {
         printf("远程模式设置成功\r\n");
     }
     
     // 3. 设置给定值(1000对应约1.83V输出)
-    ret = DNA_SetGiven(0x01, 1000, 500);
+    ret = DNA_SetGiven(wk_port, 0x01, 1000, 500);
     if(ret == DNA_OK) {
         printf("给定值设置成功\r\n");
     }
     
     // 4. 开启高压
-    ret = DNA_HVControl(0x01, 1);
+    ret = DNA_HVControl(wk_port, 0x01, 1);
     if(ret == DNA_OK) {
         printf("高压开启成功\r\n");
     }
     
     // 5. 读取状态
-    ret = DNA_ReadStatus(0x01, &status);
+    ret = DNA_ReadStatus(wk_port, 0x01, &status);
     if(ret == DNA_OK) {
         printf("远程模式: %d, 高压状态: %d, 互锁: %d\r\n",
                status.remote_mode, status.hv_on, status.interlock);
@@ -437,7 +423,7 @@ void DNA_Test(void)
     
     // 6. 读取给定值
     uint16_t hv, curr;
-    ret = DNA_ReadGiven(0x01, &hv, &curr);
+    ret = DNA_ReadGiven(wk_port, 0x01, &hv, &curr);
     if(ret == DNA_OK) {
         printf("高压给定: %d, 电流给定: %d\r\n", hv, curr);
     }

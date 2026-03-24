@@ -1,669 +1,584 @@
-#include "WK2124/wk2124.h"
+#include "wk2124.h"
+#include "stm32f4xx.h"
+#include "main.h"
+#include "DNA.h"
 
 //wkxxxx  Global rigister address defines
-#define 	WK2124_GENA     0X00    //General register address
-#define 	WK2124_GRST     0X01	//General register reset
+#define 	WK2124_GENA     0X00    //General register                    
+#define 	WK2124_GRST     0X01	//General register reset   
 #define 	WK2124_GIER     0X10	//General register interrupt enable
 #define 	WK2124_GIFR     0X11    //General register interrupt flag
 #define 	WK2124_GPORT    1		//wk2124  Global rigister of PORT
-
-//WK2124  ×Ó´®¿Ú¿ØÖÆ¼Ä´æÆ÷
 //PAGE0
-#define 	WK2124_SPAGE    0X03	//×Ó´®¿Ú¼Ä´æÆ÷Ò³Ñ¡Ôñ¼Ä´æÆ÷
-#define 	WK2124_SCR      0X04	//×Ó´®¿ÚÊ¹ÄÜ¼Ä´æÆ÷
-#define 	WK2124_LCR      0X05	//×Ó´®¿ÚÅäÖÃ¼Ä´æÆ÷
-#define 	WK2124_FCR      0X06	//×Ó´®¿Ú FIFO ¿ØÖÆ¼Ä´æÆ÷
-#define 	WK2124_SIER     0X07	//×Ó´®¿ÚÖĞ¶ÏÊ¹ÄÜ¼Ä´æÆ÷
-#define 	WK2124_SIFR     0X08	//×Ó´®¿ÚÖĞ¶Ï±êÖ¾¼Ä´æÆ÷
-#define 	WK2124_TFCNT    0X09	//×Ó´®¿Ú·¢ËÍ FIFO ¼ÆÊıÆ÷
-#define 	WK2124_RFCNT    0X0A	//×Ó´®¿Ú½ÓÊÕ FIFO ¼ÆÊıÆ÷
-#define 	WK2124_FSR      0X0B	//×Ó´®¿Ú FIFO ×´Ì¬¼Ä´æÆ÷
-#define 	WK2124_LSR      0X0C	//×Ó´®¿Ú½ÓÊÕ×´Ì¬¼Ä´æÆ÷
-#define 	WK2124_FDAT     0X0D	//×Ó´®¿Ú FIFO Êı¾İ¼Ä´æÆ÷
+#define 	WK2124_SPAGE    0X03	//é¡µ
+#define 	WK2124_SCR      0X04	
+#define 	WK2124_LCR      0X05	
+#define 	WK2124_FCR      0X06	
+#define 	WK2124_SIER     0X07	
+#define 	WK2124_SIFR     0X08	
+#define 	WK2124_TFCNT    0X09	
+#define 	WK2124_RFCNT    0X0A	
+#define 	WK2124_FSR      0X0B	
+#define 	WK2124_LSR      0X0C	
+#define 	WK2124_FDAT     0X0D	
 //PAGE1
-#define 	WK2124_BAUD1    0X04	//×Ó´®¿Ú²¨ÌØÂÊÅäÖÃ¼Ä´æÆ÷¸ß×Ö½Ú
-#define 	WK2124_BAUD0    0X05    //×Ó´®¿Ú²¨ÌØÂÊÅäÖÃ¼Ä´æÆ÷µÍ×Ö½Ú
-#define 	WK2124_PRES     0X06	//×Ó´®¿Ú²¨ÌØÂÊÅäÖÃ¼Ä´æÆ÷Ğ¡Êı²¿·Ö
-#define 	WK2124_RFTL     0X07	//×Ó´®¿Ú½ÓÊÕ FIFO ÖĞ¶Ï´¥·¢µãÅäÖÃ¼Ä´æÆ÷
-#define 	WK2124_TFTL     0X08	//×Ó´®¿Ú·¢ËÍ FIFO ÖĞ¶Ï´¥·¢µãÅäÖÃ¼Ä´æÆ÷
+#define 	WK2124_BAUD1    0X04	
+#define 	WK2124_BAUD0    0X05    
+#define 	WK2124_PRES     0X06	
+#define 	WK2124_RFTL     0X07	
+#define 	WK2124_TFTL     0X08	
 
-//WK´®¿ÚÀ©Õ¹Ğ¾Æ¬µÄ¼Ä´æÆ÷µÄÎ»¶¨Òå
 //wkxxx register bit defines
 // GENA
-#define 	WK2124_UT4EN	0x08	//UT4Í¨µÀÊ¹ÄÜÎ»
-#define 	WK2124_UT3EN	0x04	//UT3Í¨µÀÊ¹ÄÜÎ»
-#define 	WK2124_UT2EN	0x02	//UT2Í¨µÀÊ¹ÄÜÎ»
-#define 	WK2124_UT1EN	0x01	//UT1Í¨µÀÊ¹ÄÜÎ»
+#define 	WK2124_GENA_UT4EN	    0x08	
+#define 	WK2124_GENA_UT3EN	    0x04	
+#define 	WK2124_GENA_UT2EN	    0x02	
+#define 	WK2124_GENA_UT1EN	    0x01	
 //GRST
-#define 	WK2124_UT4SLEEP	0x80
-#define 	WK2124_UT3SLEEP	0x40
-#define 	WK2124_UT2SLEEP	0x20
-#define 	WK2124_UT1SLEEP	0x10
-#define 	WK2124_UT4RST	0x08
-#define 	WK2124_UT3RST	0x04
-#define 	WK2124_UT2RST	0x02
-#define 	WK2124_UT1RST	0x01
+#define 	WK2124_GRST_UT4SLEEP	0x80
+#define 	WK2124_GRST_UT3SLEEP	0x40
+#define 	WK2124_GRST_UT2SLEEP	0x20
+#define 	WK2124_GRST_UT1SLEEP	0x10
+#define 	WK2124_GRST_UT4RST	    0x08
+#define 	WK2124_GRST_UT3RST	    0x04
+#define 	WK2124_GRST_UT2RST	    0x02
+#define 	WK2124_GRST_UT1RST	    0x01
 //GIER
-#define 	WK2124_UT4IE	0x08
-#define 	WK2124_UT3IE	0x04
-#define 	WK2124_UT2IE	0x02
-#define 	WK2124_UT1IE	0x01
+#define 	WK2124_GIER_UT4IE	    0x08
+#define 	WK2124_GIER_UT3IE	    0x04
+#define 	WK2124_GIER_UT2IE	    0x02
+#define 	WK2124_GIER_UT1IE	    0x01
 //GIFR
-#define 	WK2124_UT4INT	0x08
-#define 	WK2124_UT3INT	0x04
-#define 	WK2124_UT2INT	0x02
-#define 	WK2124_UT1INT	0x01
+#define 	WK2124_GIFR_UT4INT	    0x08
+#define 	WK2124_GIFR_UT3INT	    0x04
+#define 	WK2124_GIFR_UT2INT	    0x02
+#define 	WK2124_GIFR_UT1INT	    0x01
 //SPAGE
-#define 	WK2124_SPAGE0	0x00
-#define 	WK2124_SPAGE1   0x01
+#define 	WK2124_SPAGE0	        0x00
+#define 	WK2124_SPAGE1           0x01
 //SCR
-#define 	WK2124_SLEEPEN	0x04
-#define 	WK2124_TXEN     0x02
-#define 	WK2124_RXEN     0x01
+#define 	WK2124_SCR_SLEEPEN	    0x04
+#define 	WK2124_SCR_TXEN         0x02
+#define 	WK2124_SCR_RXEN         0x01
 //LCR
-#define 	WK2124_BREAK	0x20
-#define 	WK2124_IREN     0x10
-#define 	WK2124_PAEN     0x08
-#define 	WK2124_PAM1     0x04
-#define 	WK2124_PAM0     0x02
-#define 	WK2124_STPL     0x01
+#define 	WK2124_LCR_BREAK	    0x20
+#define 	WK2124_LCR_IREN         0x10
+#define 	WK2124_LCR_PAEN         0x08
+#define 	WK2124_LCR_PAM1         0x04
+#define 	WK2124_LCR_PAM0         0x02
+#define 	WK2124_LCR_STPL         0x01
 //FCR
+#define     WK2124_FCR_TFTRIG_28B     0xC0 
+#define     WK2124_FCR_TFTRIG24B      0x80 
+#define     WK2124_FCR_TFTRIG16B      0x40 
+#define     WK2124_FCR_TFTRIG8B       0x00
+#define     WK2124_FCR_RFTRIG28B      0x30 
+#define     WK2124_FCR_RFTRIG24B      0x20 
+#define     WK2124_FCR_RFTRIG16B      0x10 
+#define     WK2124_FCR_RFTRIG8B       0x00  
+#define     WK2124_FCR_TFEN           0x80  
+#define     WK2124_FCR_RFEN           0x40  
+#define     WK2124_FCR_TFRST          0x20  
+#define     WK2124_FCR_RFRST          0x01  
 //SIER
-#define 	WK2124_FERR_IEN      0x80
-#define 	WK2124_CTS_IEN       0x40
-#define 	WK2124_RTS_IEN       0x20
-#define 	WK2124_XOFF_IEN      0x10
-#define 	WK2124_TFEMPTY_IEN   0x08
-#define 	WK2124_TFTRIG_IEN    0x04
-#define 	WK2124_RXOUT_IEN     0x02
-#define 	WK2124_RFTRIG_IEN    0x01
+#define 	WK2124_SIER_FERR_IEN      0x80
+#define 	WK2124_SIER_TFEMPTY_IEN   0x08
+#define 	WK2124_SIER_TFTRIG_IEN    0x04
+#define 	WK2124_SIER_RXOUT_IEN     0x02
+#define 	WK2124_SIER_RFTRIG_IEN    0x01
 //SIFR
-#define 	WK2124_FERR_INT      0x80
-#define 	WK2124_CTS_INT       0x40
-#define 	WK2124_RTS_INT       0x20
-#define 	WK2124_XOFF_INT      0x10
-#define 	WK2124_TFEMPTY_INT   0x08
-#define 	WK2124_TFTRIG_INT    0x04
-#define 	WK2124_RXOVT_INT     0x02
-#define 	WK2124_RFTRIG_INT    0x01
+#define 	WK2124_SIFR_FERR_INT      0x80
+#define 	WK2124_SIFR_TFEMPTY_INT   0x08
+#define 	WK2124_SIFR_TFTRIG_INT    0x04
+#define 	WK2124_SIFR_RXOVT_INT     0x02
+#define 	WK2124_SIFR_RFTRIG_INT    0x01
 
-
-//TFCNT
+//TFCNT  
 //RFCNT
 //FSR
-#define 	WK2124_RFOE     0x80
-#define 	WK2124_RFBI     0x40
-#define 	WK2124_RFFE     0x20
-#define 	WK2124_RFPE     0x10
-#define 	WK2124_RDAT     0x08
-#define 	WK2124_TDAT     0x04
-#define 	WK2124_TFULL    0x02
-#define 	WK2124_TBUSY    0x01
+#define 	WK2124_FSR_RFOE    0x80
+#define 	WK2124_FSR_RFBI    0x40
+#define 	WK2124_FSR_RFFE    0x20
+#define 	WK2124_FSR_RFPE    0x10
+#define 	WK2124_FSR_RDAT    0x08
+#define 	WK2124_FSR_TDAT    0x04
+#define 	WK2124_FSR_TFULL   0x02
+#define 	WK2124_FSR_TBUSY   0x01
 //LSR
-#define 	WK2124_OE       0x08
-#define 	WK2124_BI       0x04
-#define 	WK2124_FE       0x02
-#define 	WK2124_PE       0x01
+#define 	WK2124_LSR_OE       0x08
+#define 	WK2124_LSR_BI       0x04
+#define 	WK2124_LSR_FE       0x02
+#define 	WK2124_LSR_PE       0x01
 
-#define 	B600   		0
-#define 	B1200  		1
-#define 	B2400   	2
-#define 	B4800   	3
-#define 	B9600   	4
-#define 	B19200   	5
-#define 	B38400   	6
-#define 	B76800   	7
-#define 	B1800   	8
-#define 	B3600   	9
-#define 	B7200   	10
-#define 	B14400   	11
-#define 	B28800   	12
-#define 	B57600   	13
-#define 	B115200   	14
-#define 	B230400   	15
+//---------------------------------------------------------------------------
+// WK2124 SPI
+//---------------------------------------------------------------------------
+#define WK2124_CMD_WR_REG       0x00    // å†™å¯„å­˜å™¨
+#define WK2124_CMD_RD_REG       0x40    // è¯»å¯„å­˜å™¨
+#define WK2124_CMD_WR_FIFO      0x80    // å†™FIFO
+#define WK2124_CMD_RD_FIFO      0xC0    // è¯»FIFO
 
 
-uint8_t WK2124_SPI_ReadWriteByte(uint8_t txData);
+WK2124_Port_TypeDef wk2124_ports[4] = {
+    {.port = 1}, {.port = 2}, {.port = 3}, {.port = 4}
+};
 
-void WK2124_IO_Init(void) 
+static void WK2124_cs_control(FunctionalState state)
 {
-	GPIO_InitTypeDef GPIO_InitStructure;
-	
-	RCC_APB2PeriphClockCmd(	WK2124_RST_RCC , ENABLE );	
-	GPIO_InitStructure.GPIO_Pin = WK2124_RST_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP ;  //ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(WK2124_RST_PORT, &GPIO_InitStructure);	
-
-	RCC_APB2PeriphClockCmd(	WK2124_CS_RCC , ENABLE );	
-	GPIO_InitStructure.GPIO_Pin = WK2124_CS_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP ;  //ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(WK2124_CS_PORT, &GPIO_InitStructure);
-	
-  	RCC_APB2PeriphClockCmd(	WK2124_SCK_RCC, ENABLE );	
-	GPIO_InitStructure.GPIO_Pin = WK2124_SCK_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP ;  //ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(WK2124_SCK_PORT, &GPIO_InitStructure);	
-
-	RCC_APB2PeriphClockCmd(	WK2124_MOSI_RCC, ENABLE );	
-	GPIO_InitStructure.GPIO_Pin = WK2124_MOSI_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP ;  //ÍÆÍìÊä³ö
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(WK2124_MOSI_PORT, &GPIO_InitStructure);
-
-	RCC_APB2PeriphClockCmd(	WK2124_MISO_RCC, ENABLE );	
-	GPIO_InitStructure.GPIO_Pin = WK2124_MISO_PIN;
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_IPU  ;  //¸¡¿ÕÊäÈë
-	GPIO_Init(WK2124_MISO_PORT, &GPIO_InitStructure);
-	
-	
-	WK2124_RST_1;
-	WK2124_CS_1;
-	WK2124_SPI_ReadWriteByte(0xff);
+    HAL_GPIO_WritePin(WK2124_CS_GPIO_Port, WK2124_CS_Pin, !state);
 }
 
-uint8_t WK2124_SPI_ReadWriteByte(uint8_t txData)
-{		
-	uint8_t i;
-	uint8_t rxData = 0;
-	for(i = 0; i < 8; i++)
-	{
-		WK2124_SCK_0;
-		//Êı¾İ·¢ËÍ
-		if(txData & 0x80){        
-			WK2124_MOSI_1;
-		}else{
-			WK2124_MOSI_0;
-		}
-		txData <<= 1;
-		WK2124_SCK_1;
-		//Êı¾İ½ÓÊÕ
-		rxData <<= 1;
-		if(WK2124_MISO_READ) {
-			rxData |= 0x01;
-		}
-	}
-	WK2124_SCK_0;
-	return rxData;		
-}
-
-void WK2124_Reset(void)
+static uint8_t WK2124_SPI_ReadWriteByte(uint8_t TxData)
 {
-	uint16_t i;
-	WK2124_RST_1;
-	WK2124_RST_0;
-	i=720;
-	while(--i);
-	WK2124_RST_1;
-	i=65500;
-	while(--i);
+    uint8_t RxData;
+    HAL_SPI_TransmitReceive(&hspi1, &TxData, &RxData, 1, HAL_MAX_DELAY);
+    return RxData;
 }
 
+
+/**
+ * @brief åˆå§‹åŒ– WK2124 èŠ¯ç‰‡
+ */
 void WK2124_Init(void)
 {
-	WK2124_IO_Init();
-	WK2124_Reset();
-}
+    // 1ã€ç¡¬ä»¶å¤ä½
+    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, RESET);
+    HAL_Delay(10);
+    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, SET);
+    HAL_Delay(50);
 
-void WK2124_Usart1_Init(uint32_t bound)
+    // 2ã€è½¯å¤ä½
+    WK2124_WriteReg(WK2124_GPORT, WK2124_GRST, WK2124_GRST_UT4RST|WK2124_GRST_UT3RST|WK2124_GRST_UT2RST|WK2124_GRST_UT1RST);
+    HAL_Delay(1);
+    WK2124_WriteReg(WK2124_GPORT, WK2124_GRST, 0x00);
+
+    // 3. ä½¿èƒ½4è·¯ä¸²å£æ—¶é’Ÿ
+    WK2124_WriteReg(WK2124_GPORT, WK2124_GENA, WK2124_GENA_UT4EN|WK2124_GENA_UT3EN|WK2124_GENA_UT2EN|WK2124_GENA_UT1EN);
+
+    // 5. ä½¿èƒ½4è·¯ä¸²å£ä¸­æ–­
+    WK2124_WriteReg(WK2124_GPORT, WK2124_GIER, WK2124_GIER_UT4IE|WK2124_GIER_UT3IE|WK2124_GIER_UT2IE|WK2124_GIER_UT1IE);
+}
+/**
+/**
+ * @brief åˆå§‹åŒ–æŒ‡å®šä¸²å£
+ * @param port ä¸²å£å· 1-4
+ * @param baudrate æ³¢ç‰¹ç‡
+ * @param databits æ•°æ®ä½ 5-8
+ * @param stopbits åœæ­¢ä½ 1-2
+ * @param parity æ ¡éªŒä½ 0:æ— ,1:å¥‡,2:å¶
+ */
+void WK2124_Port_Init(uint8_t port, uint32_t baudrate, uint8_t databits, uint8_t stopbits, uint8_t parity)
 {
-	Wk2124Init(1);
-	Wk2124SetBaud(1,bound);
+    if (port < 1 || port > 4) return;
+
+    wk2124_ports[port-1].baudrate = baudrate;
+    wk2124_ports[port-1].databits = databits;
+    wk2124_ports[port-1].stopbits = stopbits;
+    wk2124_ports[port-1].parity = parity;
+
+    // è®¾ç½®æ³¢ç‰¹ç‡
+    WK2124_SetBaudRate(port, baudrate);
+
+    // è®¾ç½®æ•°æ®æ ¼å¼
+    WK2124_SetLineCode(port, databits, stopbits, parity);
+
+    // ä½¿èƒ½æ¥æ”¶ 28BYTEè§¦å‘ä¸­æ–­
+    WK2124_WriteReg(port, WK2124_FCR, WK2124_FCR_RFEN | WK2124_FCR_TFEN | WK2124_FCR_RFTRIG28B);
+
+    // ä½¿èƒ½æ¥æ”¶ä¸­æ–­(è§¦ç‚¹+è¶…æ—¶)
+    WK2124_EnableInterrupt(port, WK2124_SIER_RFTRIG_IEN);
+    WK2124_EnableInterrupt(port, WK2124_SIER_RXOUT_IEN);
+
 }
 
-void WK2124_Usart2_Init(uint32_t bound)
+
+/**
+ * @brief å†™ WK2124 å¯„å­˜å™¨
+ */
+void WK2124_WriteReg(uint8_t port, uint8_t reg, uint8_t data)
 {
-	Wk2124Init(2);
-	Wk2124SetBaud(2,bound);
+    uint8_t cmd = WK2124_CMD_WR_REG | ((port - 1) << 4) | reg;
+
+    WK2124_cs_control(ENABLE);
+    WK2124_SPI_ReadWriteByte(cmd);
+    WK2124_SPI_ReadWriteByte(data);
+    WK2124_cs_control(DISABLE);
 }
 
-void WK2124_Usart3_Init(uint32_t bound)
+/**
+ * @brief è¯» WK2124 å¯„å­˜å™¨
+ */
+uint8_t WK2124_ReadReg(uint8_t port, uint8_t reg)
 {
-	Wk2124Init(3);
-	Wk2124SetBaud(3,bound);
+    uint8_t cmd = WK2124_CMD_RD_REG | ((port - 1) << 4) | reg;
+    uint8_t data;
+
+    WK2124_cs_control(ENABLE);
+    WK2124_SPI_ReadWriteByte(cmd);
+    data = WK2124_SPI_ReadWriteByte(0xFF);//å†™å…¥ä»»æ„æ•°æ®ä»¥è¯»æ•°æ®
+
+    return data;
 }
 
-void WK2124_Usart4_Init(uint32_t bound)
+/**
+ * @brief å‘FIFOå†™æ•°æ®
+ */
+static void WK2124_WriteFifo(uint8_t port, uint8_t *pData, uint16_t len)
 {
-	Wk2124Init(4);
-	Wk2124SetBaud(4,bound);
+    uint8_t cmd = WK2124_CMD_WR_FIFO | ((port - 1) << 4);
+
+    WK2124_cs_control(ENABLE);
+    WK2124_SPI_ReadWriteByte(cmd);
+    for (uint16_t i = 0; i < len; i++) {
+        WK2124_SPI_ReadWriteByte(pData[i]);
+    }
+    WK2124_cs_control(DISABLE);
 }
 
-/*************************************************************************/
-//º¯Êı¹¦ÄÜ£ºĞ´¼Ä´æÆ÷º¯Êı£¨Ç°ÌáÊÇ¸Ã¼Ä´æÆ÷¿ÉĞ´£¬Ä³Ğ©¼Ä´æÆ÷Èç¹ûÄãĞ´1£¬¿ÉÄÜ»á×Ô¶¯ÖÃ1£¬¾ßÌå¼ûÊı¾İÊÖ²á)
-//²ÎÊı£ºport:Îª×Ó´®¿ÚµÄÊı(C0C1)
-//      reg:Îª¼Ä´æÆ÷µÄµØÖ·(A3A2A1A0)
-//      dat:ÎªĞ´Èë¼Ä´æÆ÷µÄÊı¾İ
-//×¢Òâ£ºÔÚ×Ó´®¿Ú±»´òÍ¨µÄÇé¿öÏÂ£¬ÏòFDATĞ´ÈëµÄÊı¾İ»áÍ¨¹ıTXÒı½ÅÊä³ö
-//*************************************************************************/
-void Wk2124WriteReg(uint8_t port,uint8_t reg,uint8_t dat)
-{	 
-	WK2124_CS_0;//Æ¬Ñ¡Ê¹ÄÜ
-	WK2124_SPI_ReadWriteByte(((port-1)<<4)+reg); //Ğ´¿ØÖÆ×Ö½Ú
-	WK2124_SPI_ReadWriteByte(dat); //Ğ´Êı¾İ
-	WK2124_CS_1;//Æ¬Ñ¡ÎŞĞ§
-}
-
-/*************************************************************************/
-//º¯Êı¹¦ÄÜ£º¶Á¼Ä´æÆ÷º¯Êı
-//²ÎÊı£ºport:Îª×Ó´®¿ÚµÄÊı(C0C1)
-//      reg:Îª¼Ä´æÆ÷µÄµØÖ·(A3A2A1A0)
-//      rec_data:Îª¶ÁÈ¡µ½µÄ¼Ä´æÆ÷Öµ
-//×¢Òâ£ºÔÚ×Ó´®¿Ú±»´òÍ¨µÄÇé¿öÏÂ£¬¶ÁFDAT£¬Êµ¼ÊÉÏ¾ÍÊÇ¶ÁÈ¡uartµÄrx½ÓÊÕµÄÊı¾İ
-/*************************************************************************/
-uint8_t Wk2124ReadReg(uint8_t port,uint8_t reg)
-{	
-	uint8_t rec_data; 
-	WK2124_CS_0;	//Æ¬Ñ¡Ê¹ÄÜ
-	WK2124_SPI_ReadWriteByte(0x40+((port-1)<<4)+reg);//Ğ´¿ØÖÆ×Ö½Ú£¬¿ØÖÆÃüÁî¹¹³É¼ûÊı¾İÊÖ²á
-	rec_data=WK2124_SPI_ReadWriteByte(0);//½ÓÊÕ·µ»ØµÄÊı¾İ
-	WK2124_CS_1;	//Æ¬Ñ¡ÎŞĞ§	
-	return rec_data;
-}
-/**************************** Wk2124WriteFifo*********************************************/
-//º¯Êı¹¦ÄÜ£º¸Ãº¯ÊıÎªĞ´FIFOº¯Êı£¬Í¨¹ı¸Ãº¯ÊıĞ´ÈëµÄÊı¾İ»áÖ±½Ó½øÈë×Ó´®¿ÚµÄ·¢ËÍFIFO£¬È»ºóÍ¨¹ıTXÒı½Å·¢ËÍ
-//²ÎÊı£ºport£ºÎª×Ó´®¿ÚµÄ¶Ë¿ÚºÅ(C0\C1)
-//      *wbuf:Ğ´ÈëÊı¾İ²¿·Ö
-//      len£º  Ğ´ÈëÊı¾İ³¤¶È
-//
-/*************************************************************************/
-void Wk2124WriteFifo(uint8_t port,uint8_t *wbuf,uint16_t len)
-{	 
-	uint16_t n;
-	WK2124_CS_0; // Æ¬Ñ¡ÓĞĞ§
-	WK2124_SPI_ReadWriteByte(0x80+((port-1)<<4)); //Ğ´FIFO¿ØÖÆÖ¸Áî
-	for(n=0;n<len;n++) {
-		WK2124_SPI_ReadWriteByte(*(wbuf+n));
-	} 
-	WK2124_CS_1;	//Æ¬Ñ¡ÎŞĞ§
-}
-
-/**************************** Wk2124ReadFifo*********************************************/
-//º¯Êı¹¦ÄÜ£º¸Ãº¯ÊıÎª¶ÁFIFOº¯Êı£¬Í¨¹ı¸Ãº¯Êı¿ÉÒÔÒ»´Î¶Á³ö¶à¸ö½ÓÊÕFIFOÖĞµÄÊı¾İ£¬×î¶à256¸ö×Ö½Ú
-//²ÎÊı£ºport£ºÎª×Ó´®¿ÚµÄ¶Ë¿ÚºÅ(C0\C1)
-//      *rbuf:Ğ´ÈëÊı¾İ²¿·Ö
-//      len£º  Ğ´ÈëÊı¾İ³¤¶È
-//
-/*************************************************************************/
-void Wk2124ReadFifo(uint8_t port,uint8_t *rbuf,uint16_t len)
-{	 
-	uint16_t n;
-	WK2124_CS_0;//Æ¬Ñ¡ÓĞĞ§
-	WK2124_SPI_ReadWriteByte(0xc0+((port-1)<<4));	//Ğ´¶Áfifo¿ØÖÆÖ¸Áî
-	for(n=0;n<len;n++) {
-		*(rbuf+n) = WK2124_SPI_ReadWriteByte(0); 
-	}
-	WK2124_CS_1;//Æ¬Ñ¡ÎŞĞ§										
-}
-
-/*************************************************************************/
-//º¯Êı¹¦ÄÜ:´Ëº¯ÊıÖ÷ÒªÊÇÍ¨¹ı¶ÁĞ´wk2124µÄ¼Ä´æÆ÷À´ÅĞ¶ÏÖ÷½Ó¿ÚµÄÍ¨ĞÅÊ±ĞòÊÇ·ñÓĞÎÊÌâ
-//²ÎÊı£ºÎŞ
-//·µ»ØÖµ£º0³É¹¦  1Ê§°Ü
-/*************************************************************************/
-uint8_t Wk2124Test(void)
+/**
+ * @brief ä»FIFOè¯»æ•°æ®
+ */
+static void WK2124_ReadFifo(uint8_t port, uint8_t *pData, uint16_t len)
 {
-	uint8_t rec_data;
-   //Ö÷½Ó¿ÚÎªSPI	
-	rec_data = Wk2124ReadReg(WK2124_GPORT,WK2124_GENA);
-	if(rec_data==0x30)	return 0;
-	else return 1;
+    uint8_t cmd = WK2124_CMD_RD_FIFO | ((port - 1) << 4);
+
+    WK2124_cs_control(ENABLE);
+    WK2124_SPI_ReadWriteByte(cmd);
+    for (uint16_t i = 0; i < len; i++) {
+        pData[i] = WK2124_SPI_ReadWriteByte(0xFF);//å†™å…¥ä»»æ„æ•°æ®ä»¥è¯»æ•°æ®
+    }
+    WK2124_cs_control(DISABLE);
 }
 
-/******************************Wk2124Init*******************************************/
-//º¯Êı¹¦ÄÜ£º±¾º¯ÊıÖ÷Òª»á³õÊ¼»¯Ò»Ğ©Ğ¾Æ¬»ù±¾¼Ä´æÆ÷£»
-/*********************************************************************************/
-void Wk2124Init(uint8_t port)
+/**
+ * @brief è®¾ç½®æ³¢ç‰¹ç‡
+ * @note å‡è®¾WK2124æ™¶æŒ¯é¢‘ç‡ä¸º11.0592MHz
+ *       åˆ†é¢‘ç³»æ•° = æ™¶æŒ¯é¢‘ç‡ / (2 * æ³¢ç‰¹ç‡)
+ *       æ•´æ•°éƒ¨åˆ† = floor(åˆ†é¢‘ç³»æ•°)
+ *       å°æ•°éƒ¨åˆ† = round((åˆ†é¢‘ç³»æ•° - æ•´æ•°éƒ¨åˆ†) * 16)
+ */
+void WK2124_SetBaudRate(uint8_t port, uint32_t baudrate)
 {
-	unsigned char gena,grst,gier,sier,scr;
-	//Ê¹ÄÜ×Ó´®¿ÚÊ±ÖÓ
-  	gena=Wk2124ReadReg(WK2124_GPORT,WK2124_GENA); 
-	switch (port) {
-		case 1://Ê¹ÄÜ×Ó´®¿Ú1µÄÊ±ÖÓ
-			gena|=WK2124_UT1EN;
-			Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-		break;
-		case 2://Ê¹ÄÜ×Ó´®¿Ú2µÄÊ±ÖÓ
-			gena|=WK2124_UT2EN;
-			Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-		break;
-		case 3://Ê¹ÄÜ×Ó´®¿Ú3µÄÊ±ÖÓ
-      gena|=WK2124_UT3EN;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-    break;
-		case 4://Ê¹ÄÜ×Ó´®¿Ú4µÄÊ±ÖÓ
-      gena|=WK2124_UT4EN;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-     break;
-	}	
-	//Èí¼ş¸´Î»×Ó´®¿Ú
-	grst=Wk2124ReadReg(WK2124_GPORT,WK2124_GRST); 
-	switch (port) {
-		case 1://Èí¼ş¸´Î»×Ó´®¿Ú1
-			grst|=WK2124_UT1RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 2://Èí¼ş¸´Î»×Ó´®¿Ú2
-      grst|=WK2124_UT2RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 3://Èí¼ş¸´Î»×Ó´®¿Ú3
-      grst|=WK2124_UT3RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 4://Èí¼ş¸´Î»×Ó´®¿Ú4
-      grst|=WK2124_UT4RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-	}	
-  //Ê¹ÄÜ×Ó´®¿ÚÖĞ¶Ï£¬°üÀ¨×Ó´®¿Ú×ÜÖĞ¶ÏºÍ×Ó´®¿ÚÄÚ²¿µÄ½ÓÊÕÖĞ¶Ï£¬ºÍÉèÖÃÖĞ¶Ï´¥µã
-	gier=Wk2124ReadReg(WK2124_GPORT,WK2124_GIER); 
-	switch (port) {
-    case 1://×Ó´®¿Ú1ÖĞ¶ÏÊ¹ÄÜ
-      	gier|=WK2124_UT1IE;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GIER,gier);
-    	break;
-	case 2://×Ó´®¿Ú2ÖĞ¶ÏÊ¹ÄÜ
-      	gier|=WK2124_UT2IE;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GIER,gier);
-    	break;
-	case 3://×Ó´®¿Ú3ÖĞ¶ÏÊ¹ÄÜ
-      	gier|=WK2124_UT3IE;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GIER,gier);
-    	break;
-	case 4://×Ó´®¿Ú4ÖĞ¶ÏÊ¹ÄÜ
-      	gier|=WK2124_UT4IE;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GIER,gier);
-    	break;
-	 }	 
-	 //Ê¹ÄÜ×Ó´®¿Ú½ÓÊÕ´¥µãÖĞ¶ÏºÍ³¬Ê±ÖĞ¶Ï
-	 sier=Wk2124ReadReg(port,WK2124_SIER); 
-	 sier |= WK2124_RFTRIG_IEN|WK2124_RXOUT_IEN; //³¬Ê±ÖĞ¶Ï
-	 sier |= WK2124_RFTRIG_IEN;
-	 Wk2124WriteReg(port,WK2124_SIER,sier);
-	 // ³õÊ¼»¯FIFOºÍÉèÖÃ¹Ì¶¨ÖĞ¶Ï´¥µã
-	 Wk2124WriteReg(port,WK2124_FCR,0XFF);
-	 //ÉèÖÃÈÎÒâÖĞ¶Ï´¥µã£¬Èç¹ûÏÂÃæµÄÉèÖÃÓĞĞ§£¬ÄÇÃ´ÉÏÃæFCR¼Ä´æÆ÷ÖĞ¶ÏµÄ¹Ì¶¨ÖĞ¶Ï´¥µã½«Ê§Ğ§
-	 Wk2124WriteReg(port,WK2124_SPAGE,1);//ÇĞ»»µ½page1
-	 Wk2124WriteReg(port,WK2124_RFTL,0Xff);//ÉèÖÃ½ÓÊÕ´¥µã256¸ö×Ö½Ú
-//	 Wk2124WriteReg(port,WK2124_RFTL,0X08);//ÉèÖÃ½ÓÊÕ´¥µã8¸ö×Ö½Ú
-	 Wk2124WriteReg(port,WK2124_TFTL,0Xff);//ÉèÖÃ·¢ËÍ´¥µãÎª256¸ö×Ö½Ú
-	 Wk2124WriteReg(port,WK2124_SPAGE,0);//ÇĞ»»µ½page0 
-	 //Ê¹ÄÜ×Ó´®¿ÚµÄ·¢ËÍºÍ½ÓÊÕÊ¹ÄÜ
-	 scr=Wk2124ReadReg(port,WK2124_SCR); 
-	 scr|=WK2124_TXEN|WK2124_RXEN;
-	 Wk2124WriteReg(port,WK2124_SCR,scr);
+    uint16_t divisor_int;
+    uint8_t divisor_frac;
+    uint32_t crystal = 11059200;  // 11.0592MHzï¼Œè¯·æ ¹æ®å®é™…æ™¶æŒ¯ä¿®æ”¹
+
+    // è®¡ç®—åˆ†é¢‘ç³»æ•°
+    float divisor = (float)crystal / (2.0f * baudrate);
+
+    // åˆ†ç¦»æ•´æ•°å’Œå°æ•°éƒ¨åˆ†
+    divisor_int = (uint16_t)divisor;
+    divisor_frac = (uint8_t)((divisor - divisor_int) * 16 + 0.5f);  // å››èˆäº”å…¥
+
+    // é™åˆ¶èŒƒå›´
+    if (divisor_frac > 15) divisor_frac = 15;
+
+    // å†™å…¥å¯„å­˜å™¨
+    WK2124_WriteReg(port, WK2124_BAUD0, divisor_int & 0xFF);
+    WK2124_WriteReg(port, WK2124_BAUD1, (divisor_int >> 8) & 0xFF);
+    WK2124_WriteReg(port, WK2124_PRES, divisor_frac);
 }
 
-/******************************Wk2124Close*******************************************/
-//º¯Êı¹¦ÄÜ£º±¾º¯Êı»á¹Ø±Õµ±Ç°×Ó´®¿Ú£¬ºÍ¸´Î»³õÊ¼Öµ£»
-/*********************************************************************************/
-void Wk2124Close(uint8_t port)
+// #define 	B600   		0
+// #define 	B1200  		1
+// #define 	B2400   	2
+// #define 	B4800   	3
+// #define 	B9600   	4
+// #define 	B19200   	5
+// #define 	B38400   	6
+// #define 	B76800   	7
+// #define 	B1800   	8
+// #define 	B3600   	9
+// #define 	B7200   	10
+// #define 	B14400   	11
+// #define 	B28800   	12
+// #define 	B57600   	13
+// #define 	B115200   	14
+// #define 	B230400   	15
+// void Wk2124SetBaud(uint8_t port,uint32_t baud)
+// {  
+// 	uint8_t baud1,baud0,pres,scr;
+// 	switch (baud)	{
+// 	case 600:   	baud1=0x4;  baud0=0x7f; pres=0; break;
+//     case 1200:  	baud1=0x2;  baud0=0x3F; pres=0; break;
+//     case 2400:		baud1=0x1;	baud0=0x1f;	pres=0;	break;
+//     case 4800:		baud1=0x00;	baud0=0x8f;	pres=0;	break;
+//     case 9600:		baud1=0x00;	baud0=0x47;	pres=0;	break;
+//     case 19200:		baud1=0x00;	baud0=0x23;	pres=0;	break;
+//     case 38400:		baud1=0x00;	baud0=0x11;	pres=0;	break;	
+//     case 76800:		baud1=0x00;	baud0=0x08;	pres=0;	break; 
+//     case 1800:		baud1=0x01;	baud0=0x7f;	pres=0;	break;
+//     case 3600:		baud1=0x00;	baud0=0xbf;	pres=0;	break;
+//     case 7200:		baud1=0x00;	baud0=0x5f;	pres=0;	break;
+//     case 14400:		baud1=0x00;	baud0=0x2f;	pres=0;	break;
+//     case 28800:		baud1=0x00;	baud0=0x17;	pres=0;	break;
+//     case 57600:	 	baud1=0x00;	baud0=0x0b;	pres=0; break;
+//     case 115200:	baud1=0x00;	baud0=0x05;	pres=0;	break;
+//     case 230400:	baud1=0x00;	baud0=0x02;	pres=0;	break;
+//     default:		baud1=0x00;	baud0=0x00;	pres=0; break;	
+//   }
+// 	//å…³ä½¿èƒ½
+// 	scr=Wk2124ReadReg(port,WK2124_SCR); 
+// 	Wk2124WriteReg(port,WK2124_SCR,0);
+// 	//è®¾ç½®æ³¢ç‰¹ç‡
+// 	Wk2124WriteReg(port,WK2124_SPAGE,1);//åˆ‡page1
+// 	Wk2124WriteReg(port,WK2124_BAUD1,baud1);
+// 	Wk2124WriteReg(port,WK2124_BAUD0,baud0);
+// 	Wk2124WriteReg(port,WK2124_PRES,pres);
+// 	Wk2124WriteReg(port,WK2124_SPAGE,0);//åˆ‡page0 
+// 	//å¼€ä½¿èƒ½
+// 	Wk2124WriteReg(port,WK2124_SCR,scr);
+// }
+
+
+/**
+ * @brief è®¾ç½®æ•°æ®æ ¼å¼
+ */
+void WK2124_SetLineCode(uint8_t port, uint8_t databits, uint8_t stopbits, uint8_t parity)
 {
-  uint8_t gena,grst;
-	//¸´Î»×Ó´®¿Ú
-	grst=Wk2124ReadReg(WK2124_GPORT,WK2124_GRST); 
-	switch(port) {
-		case 1://Èí¼ş¸´Î»×Ó´®¿Ú1
-			grst|=WK2124_UT1RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 2://Èí¼ş¸´Î»×Ó´®¿Ú2
-      grst|=WK2124_UT2RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 3://Èí¼ş¸´Î»×Ó´®¿Ú3
-      grst|=WK2124_UT3RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-		case 4://Èí¼ş¸´Î»×Ó´®¿Ú4
-      grst|=WK2124_UT4RST;
-		  Wk2124WriteReg(WK2124_GPORT,WK2124_GRST,grst);
-    break;
-	 }	
-	//¹Ø±Õ×Ó´®¿ÚÊ±ÖÓ
-  gena=Wk2124ReadReg(WK2124_GPORT,WK2124_GENA); 
-	switch(port) {
-  case 1://Ê¹ÄÜ×Ó´®¿Ú1µÄÊ±ÖÓ
-		gena&=~WK2124_UT1EN;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-  break;
-	case 2://Ê¹ÄÜ×Ó´®¿Ú2µÄÊ±ÖÓ
-    gena&=~WK2124_UT2EN;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-  break;
-	case 3://Ê¹ÄÜ×Ó´®¿Ú3µÄÊ±ÖÓ
-    gena&=~WK2124_UT3EN;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-  break;
-	case 4://Ê¹ÄÜ×Ó´®¿Ú4µÄÊ±ÖÓ
-    gena&=~WK2124_UT4EN;
-		Wk2124WriteReg(WK2124_GPORT,WK2124_GENA,gena);
-  break;
-	}	
+    uint8_t scr = 0;
+
+    // æ•°æ®ä½ (5-8)
+    if (databits >= 5 && databits <= 8) {
+        scr |= (databits - 5);
+    }
+
+    // åœæ­¢ä½ (1:1ä½, 2:2ä½)
+    if (stopbits == 2) {
+        scr |= (1 << 2);
+    }
+
+    // æ ¡éªŒä½
+    if (parity != 0) {
+        scr |= (1 << 3);  // ä½¿èƒ½æ ¡éªŒ
+        if (parity == 1) {
+            scr |= (1 << 4);  // å¥‡æ ¡éªŒ
+        } else {
+            scr &= ~(1 << 4); // å¶æ ¡éªŒ
+        }
+    }
+
+    WK2124_WriteReg(port, WK2124_SCR, scr);
 }
 
-
-
-
-
-
-/**************************Wk2124SetBaud*******************************************************/
-//º¯Êı¹¦ÄÜ£ºÉèÖÃ×Ó´®¿Ú²¨ÌØÂÊº¯Êı¡¢´Ëº¯ÊıÖĞ²¨ÌØÂÊµÄÆ¥ÅäÖµÊÇ¸ù¾İ11.0592MhzÏÂµÄÍâ²¿¾§Õñ¼ÆËãµÄ
-// port:×Ó´®¿ÚºÅ
-// baud:²¨ÌØÂÊ´óĞ¡.²¨ÌØÂÊ±íÊ¾·½Ê½£¬
-//
-/**************************Wk2124SetBaud*******************************************************/
-void Wk2124SetBaud(uint8_t port,uint32_t baud)
-{  
-	uint8_t baud1,baud0,pres,scr;
-	//ÈçÏÂ²¨ÌØÂÊÏàÓ¦µÄ¼Ä´æÆ÷Öµ£¬ÊÇÔÚÍâ²¿Ê±ÖÓÎª11.0592µÄÇé¿öÏÂ¼ÆËãËùµÃ£¬Èç¹ûÊ¹ÓÃÆäËû¾§Õñ£¬ĞèÒªÖØĞÂ¼ÆËã
-	switch (baud)	{
-	case 600:   	baud1=0x4;  baud0=0x7f; pres=0; break;
-    case 1200:  	baud1=0x2;  baud0=0x3F; pres=0; break;
-    case 2400:		baud1=0x1;	baud0=0x1f;	pres=0;	break;
-    case 4800:		baud1=0x00;	baud0=0x8f;	pres=0;	break;
-    case 9600:		baud1=0x00;	baud0=0x47;	pres=0;	break;
-    case 19200:		baud1=0x00;	baud0=0x23;	pres=0;	break;
-    case 38400:		baud1=0x00;	baud0=0x11;	pres=0;	break;	
-    case 76800:		baud1=0x00;	baud0=0x08;	pres=0;	break; 
-    case 1800:		baud1=0x01;	baud0=0x7f;	pres=0;	break;
-    case 3600:		baud1=0x00;	baud0=0xbf;	pres=0;	break;
-    case 7200:		baud1=0x00;	baud0=0x5f;	pres=0;	break;
-    case 14400:		baud1=0x00;	baud0=0x2f;	pres=0;	break;
-    case 28800:		baud1=0x00;	baud0=0x17;	pres=0;	break;
-    case 57600:	 	baud1=0x00;	baud0=0x0b;	pres=0; break;
-    case 115200:	baud1=0x00;	baud0=0x05;	pres=0;	break;
-    case 230400:	baud1=0x00;	baud0=0x02;	pres=0;	break;
-    default:		baud1=0x00;	baud0=0x00;	pres=0; break;	
-  }
-	//¹Øµô×Ó´®¿ÚÊÕ·¢Ê¹ÄÜ
-	scr=Wk2124ReadReg(port,WK2124_SCR); 
-	Wk2124WriteReg(port,WK2124_SCR,0);
-	//ÉèÖÃ²¨ÌØÂÊÏà¹Ø¼Ä´æÆ÷
-	Wk2124WriteReg(port,WK2124_SPAGE,1);//ÇĞ»»µ½page1
-	Wk2124WriteReg(port,WK2124_BAUD1,baud1);
-	Wk2124WriteReg(port,WK2124_BAUD0,baud0);
-	Wk2124WriteReg(port,WK2124_PRES,pres);
-	Wk2124WriteReg(port,WK2124_SPAGE,0);//ÇĞ»»µ½page0 
-	//Ê¹ÄÜ×Ó´®¿ÚÊÕ·¢Ê¹ÄÜ
-	Wk2124WriteReg(port,WK2124_SCR,scr);
-}
-
-/*****************************Wk2124SendBuf****************************************/
-//±¾º¯ÊıÎª×Ó´®¿Ú·¢ËÍÊı¾İµÄº¯Êı£¬·¢ËÍÊı¾İµ½×Ó´®¿ÚµÄFIFO.È»ºóÍ¨¹ıÔÙ·¢ËÍ
-//²ÎÊıËµÃ÷£ºport£º×Ó´®¿Ú¶Ë¿ÚºÅ
-//          *sendbuf:ĞèÒª·¢ËÍµÄÊı¾İbuf
-//          len£ºĞèÒª·¢ËÍÊı¾İµÄ³¤¶È
-// º¯Êı·µ»ØÖµ£ºÊµ¼Ê³É¹¦·¢ËÍµÄÊı¾İ
-//ËµÃ÷£ºµ÷ÓÃ´Ëº¯ÊıÖ»ÊÇ°ÑÊı¾İĞ´Èë×Ó´®¿ÚµÄ·¢ËÍFIFO£¬È»ºóÔÙ·¢ËÍ¡£1¡¢Ê×ÏÈÈ·ÈÏ×Ó´®¿ÚµÄ·¢ËÍFIFOÓĞ¶àÉÙÊı¾İ£¬¸ù¾İ¾ßÌåÇé¿ö¡¢
-//È·¶¨Ğ´ÈëFIFOÊı¾İµÄ¸öÊı£¬
-/*********************************************************************/
-uint32_t Wk2124SendBuf(uint8_t port,uint8_t *sendbuf,uint32_t len)
+/**
+ * @brief ä½¿èƒ½ä¸²å£ä¸­æ–­
+ * @param int_type ä¸­æ–­ç±»å‹: WK2124_INT_RX, WK2124_INT_TX, WK2124_INT_RX_TIMEOUT
+ */
+void WK2124_EnableInterrupt(uint8_t port, uint8_t int_type)
 {
-	uint32_t ret,tfcnt,sendlen;
-	uint8_t  fsr;
-	fsr = Wk2124ReadReg(port,WK2124_FSR);
-	if(~fsr&WK2124_TFULL ) {    //×Ó´®¿Ú·¢ËÍFIFOÎ´Âú
-		tfcnt=Wk2124ReadReg(port,WK2124_TFCNT);//¶Á×Ó´®¿Ú·¢ËÍfifoÖĞÊı¾İ¸öÊı
-		sendlen=256-tfcnt;//FIFOÄÜĞ´ÈëµÄ×î¶à×Ö½ÚÊı
-		if(sendlen<len) {
-			ret=sendlen; 
-			Wk2124WriteFifo(port,sendbuf,sendlen);
-		}
-		else {
-			Wk2124WriteFifo(port,sendbuf,len);
-			ret=len;
-		}
-	}
-	return ret;
+    uint8_t sier = WK2124_ReadReg(port, WK2124_SIER);
+    sier |= int_type;
+    WK2124_WriteReg(port, WK2124_SIER, sier);
+}
+/**
+ * @brief ç¦ç”¨ä¸²å£ä¸­æ–­
+ */
+void WK2124_DisableInterrupt(uint8_t port, uint8_t int_type)
+{
+    uint8_t sier = WK2124_ReadReg(port, WK2124_SIER);
+    sier &= ~int_type;
+    WK2124_WriteReg(port, WK2124_SIER, sier);
 }
 
-/*****************************Wk2124GetBuf****************************************/
-//±¾º¯ÊıÎª×Ó´®¿Ú½ÓÊÕÊı¾İº¯Êı
-//²ÎÊıËµÃ÷£ºport£º×Ó´®¿Ú¶Ë¿ÚºÅ
-//          *getbuf:½ÓÊÕµ½µÄÊı¾İbuf
-// º¯Êı·µ»ØÖµ£ºÊµ¼Ê½ÓÊÕµ½µÄÊı¾İ¸öÊı
-/*********************************************************************/
-uint32_t Wk2124GetBuf(uint8_t port,uint8_t *getbuf)
+/**
+ * @brief å‘é€å•ä¸ªå­—èŠ‚
+ */
+HAL_StatusTypeDef WK2124_SendByte(uint8_t port, uint8_t data)
 {
-	uint32_t ret=0,rfcnt;
-	uint8_t fsr;
-	fsr=Wk2124ReadReg(port,WK2124_FSR);
-	if(fsr&WK2124_RDAT ) { //×Ó´®¿Ú·¢ËÍFIFOÎ´Âú
-		rfcnt=Wk2124ReadReg(port,WK2124_RFCNT);//¶Á×Ó´®¿Ú·¢ËÍfifoÖĞÊı¾İ¸öÊı
-		if(rfcnt==0) { //µ±RFCNT¼Ä´æÆ÷Îª0µÄÊ±ºò£¬ÓĞÁ½ÖÖÇé¿ö£¬¿ÉÄÜÊÇ256»òÕßÊÇ0£¬Õâ¸öÊ±ºòÍ¨¹ıFSRÀ´ÅĞ¶Ï£¬Èç¹ûFSRÏÔÊ¾½ÓÊÕFIFO²»Îª¿Õ£¬¾ÍÎª256¸ö×Ö½Ú
-			rfcnt=256;
-		}
-		Wk2124ReadFifo(port,getbuf,rfcnt);
-		ret=rfcnt;
-	}
-	return ret;	
+    uint8_t fsr = WK2124_ReadReg(port, WK2124_FSR);
+
+    if (fsr & WK2124_FSR_TFULL) {
+        return HAL_BUSY;  // å‘é€FIFOæ»¡
+    }
+
+    WK2124_WriteFifo(port, &data, 1);
+    return HAL_OK;
 }
 
-void WK2124_Usart1_SendArray(uint8_t *array, uint16_t num)
+/**
+ * @brief å‘é€å¤šä¸ªå­—èŠ‚
+ */
+HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 {
-	uint16_t i;
-	for(i=0; i<num; i++) {
-	  Wk2124WriteReg(1,WK2124_FDAT,array[i]);	 
-  }
+    uint16_t sent = 0;
+    uint8_t fsr;
+    uint8_t tfcnt;
+    uint16_t chunk;
+
+    while (sent < len) {
+        fsr = WK2124_ReadReg(port, WK2124_FSR);
+
+        if (fsr & WK2124_FSR_TFULL) 
+        {
+            // FIFOæ»¡ï¼Œç­‰å¾…ä¸€å°æ®µæ—¶é—´
+            HAL_Delay(1);
+            continue;
+        }
+
+        tfcnt = WK2124_ReadReg(port, WK2124_TFCNT);  // å½“å‰FIFOä¸­çš„æ•°æ®è®¡æ•°
+        chunk = 4 - tfcnt;  // FIFOæ·±åº¦ä¸º4
+        if (chunk > (len - sent)) {
+            chunk = len - sent;
+        }
+
+        WK2124_WriteFifo(port, &pData[sent], chunk);
+        sent += chunk;
+    }
+
+    return HAL_OK;
 }
 
-void WK2124_Usart1_SendString(char *str)
+/**
+ * @brief æ¥æ”¶æ•°æ®
+ * @return å®é™…æ¥æ”¶åˆ°çš„å­—èŠ‚æ•°
+ */
+uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen)
 {
-	uint16_t k=0;
-  do 
-  {
-		Wk2124WriteReg(1,WK2124_FDAT,*(str + k));	 
-    k++;
-  } 
-	while(*(str + k)!='\0');
+    uint8_t fsr;
+    uint16_t rfcnt;
+    uint16_t toRead;
+
+    fsr = WK2124_ReadReg(port, WK2124_FSR);
+
+    if (!(fsr & WK2124_FSR_RDAT)) {
+        return 0;  // æ²¡æœ‰æ•°æ®
+    }
+
+    rfcnt = WK2124_ReadReg(port, WK2124_RFCNT);
+    if (rfcnt == 0) {
+        rfcnt = 256;  // 0è¡¨ç¤º256å­—èŠ‚
+    }
+
+    toRead = (rfcnt < maxLen) ? rfcnt : maxLen;
+    WK2124_ReadFifo(port, pBuffer, toRead);
+
+    return toRead;
 }
 
-void WK2124_Usart2_SendArray(uint8_t *array, uint16_t num)
+/**
+ * @brief è·å–å…¨å±€ä¸­æ–­çŠ¶æ€
+ * @return ä¸­æ–­æ ‡å¿—ä½
+ */
+uint8_t WK2124_GetIRQStatus(void)
 {
-	uint16_t i;
-	for(i=0; i<num; i++) {
-	  Wk2124WriteReg(2,WK2124_FDAT,array[i]);	 
-  }
+    return WK2124_ReadReg(WK2124_GPORT, WK2124_GIFR) & 0x0F;
 }
 
-void WK2124_Usart2_SendString(char *str)
+/**
+ * @brief è·å–FIFOçŠ¶æ€
+ */
+uint8_t WK2124_GetFIFOStatus(uint8_t port)
 {
-	uint16_t k=0;
-  do 
-  {
-		Wk2124WriteReg(2,WK2124_FDAT,*(str + k));	 
-    k++;
-  } 
-	while(*(str + k)!='\0');
+    return WK2124_ReadReg(port, WK2124_FSR);
 }
 
-void WK2124_Usart3_SendArray(uint8_t *array, uint16_t num)
+/**
+ * @brief è·å–æ¥æ”¶FIFOä¸­çš„æ•°æ®ä¸ªæ•°
+ */
+uint16_t WK2124_GetRxCount(uint8_t port)
 {
-	uint16_t i;
-	for(i=0; i<num; i++) {
-	  Wk2124WriteReg(3,WK2124_FDAT,array[i]);	 
-  }
+    uint8_t cnt = WK2124_ReadReg(port, WK2124_RFCNT);
+    if (cnt == 0) return 256;
+    return cnt;
 }
 
-void WK2124_Usart3_SendString(char *str)
+/**
+ * @brief è·å–å‘é€FIFOä¸­çš„æ•°æ®ä¸ªæ•°
+ */
+uint16_t WK2124_GetTxCount(uint8_t port)
 {
-	uint16_t k=0;
-  do 
-  {
-		Wk2124WriteReg(3,WK2124_FDAT,*(str + k));	 
-    k++;
-  } 
-	while(*(str + k)!='\0');
+    return WK2124_ReadReg(port, WK2124_TFCNT);
 }
 
-void WK2124_Usart4_SendArray(uint8_t *array, uint16_t num)
-{
-	uint16_t i;
-	for(i=0; i<num; i++) {
-	  Wk2124WriteReg(4,WK2124_FDAT,array[i]);	 
-  }
-}
+uint8_t rx_buffer[4][WK2124_BuffMaxLen];
 
-void WK2124_Usart4_SendString(char *str)
+/**
+ * @brief ä¸­æ–­å¤„ç†å‡½æ•° (åœ¨å¤–éƒ¨ä¸­æ–­å›è°ƒä¸­è°ƒç”¨)
+ */
+void WK2124_IRQHandler(void)
 {
-	uint16_t k=0;
-  do 
-  {
-		Wk2124WriteReg(4,WK2124_FDAT,*(str + k));	 
-    k++;
-  } 
-	while(*(str + k)!='\0');
-}
+    uint8_t irq_status = WK2124_GetIRQStatus();
 
-uint16_t WK2124_Usart1_Get_Data(uint8_t *dat)
-{
-	uint16_t i=0;
-	while((Wk2124ReadReg(1,WK2124_FSR)&WK2124_RDAT))//ÅĞ¶Ï½ÓÊÕfifoÖĞÊÇ·ñÓĞÊı¾İ£¬Ö±µ½°ÑFIFO¶Á¿Õ
+    // å¤„ç†ä¸²å£1ä¸­æ–­
+    if (irq_status & WK2124_GIFR_UT1INT)
+    {
+    	wk2124_ports[0].rx_count = WK2124_ReceiveArray(1, wk2124_ports[0].rx_buffer, WK2124_BuffMaxLen);
+        if (wk2124_ports[0].rx_count > 0)
+		{
+            DNA_UART_IRQHandler(1);  // å°†æ¥æ”¶åˆ°çš„æ•°æ®å­˜å…¥ç«¯å£ç¼“å†²åŒºæˆ–è¿›è¡Œå…¶ä»–å¤„ç†   
+        }
+    }
+    if (irq_status & WK2124_GIFR_UT2INT) 
 	{
-		dat[i++] = Wk2124ReadReg(1,WK2124_FDAT);
-		__NOP();__NOP();__NOP();__NOP();__NOP();
-	}
-	dat[i] = 0;
-  return i;				
+
+    }
+    if (irq_status & WK2124_GIFR_UT3INT)
+    {
+
+    }
+    if (irq_status & WK2124_GIFR_UT4INT)
+    {
+
+    }
 }
 
-uint16_t WK2124_Usart2_Get_Data(uint8_t *dat)
+/**
+ * @brief å¤–éƒ¨ä¸­æ–­å›è°ƒå‡½æ•° (åœ¨stm32f4xx_it.cä¸­è°ƒç”¨)
+ */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-	uint16_t i=0;
-	while((Wk2124ReadReg(2,WK2124_FSR)&WK2124_RDAT))//ÅĞ¶Ï½ÓÊÕfifoÖĞÊÇ·ñÓĞÊı¾İ£¬Ö±µ½°ÑFIFO¶Á¿Õ
-	{
-		dat[i++] = Wk2124ReadReg(2,WK2124_FDAT);
-		__NOP();__NOP();__NOP();__NOP();__NOP();
-	}
-	dat[i] = 0;
-  return i;				
+    if (GPIO_Pin == WK2124_IRQ_Pin) {
+        WK2124_IRQHandler();
+    }
 }
 
-uint16_t WK2124_Usart3_Get_Data(uint8_t *dat)
-{
-	uint16_t i=0;
-	while((Wk2124ReadReg(3,WK2124_FSR)&WK2124_RDAT))//ÅĞ¶Ï½ÓÊÕfifoÖĞÊÇ·ñÓĞÊı¾İ£¬Ö±µ½°ÑFIFO¶Á¿Õ
-	{
-		dat[i++] = Wk2124ReadReg(3,WK2124_FDAT);
-		__NOP();__NOP();__NOP();__NOP();__NOP();
-	}
-	dat[i] = 0;
-  return i;				
-}
 
-uint16_t WK2124_Usart4_Get_Data(uint8_t *dat)
-{
-	uint16_t i=0;
-	while((Wk2124ReadReg(4,WK2124_FSR)&WK2124_RDAT))//ÅĞ¶Ï½ÓÊÕfifoÖĞÊÇ·ñÓĞÊı¾İ£¬Ö±µ½°ÑFIFO¶Á¿Õ
-	{
-		dat[i++] = Wk2124ReadReg(4,WK2124_FDAT);
-		__NOP();__NOP();__NOP();__NOP();__NOP();
-	}
-	dat[i] = 0;
-  return i;				
-}
+static uint8_t receiving = 0;  // æ˜¯å¦åœ¨æ¥æ”¶å¸§ä¸­
+static uint8_t frame_buffer[256];  // å®Œæ•´å¸§ç¼“å†²åŒº
+static uint16_t frame_len = 0;     // å½“å‰å¸§é•¿åº¦
 
+void DNA_UART_IRQHandler(WK2124_Port_TypeDef *Pport)
+{ 
+    // é€å­—èŠ‚å¤„ç†
+    for(int i = 0; i < Pport->rx_count; i++) 
+    {
+        uint8_t data = Pport->rx_buffer[i];
+
+        if(data == STX) 
+        {
+            receiving = 1;
+            frame_len = 0;
+            frame_buffer[frame_len++] = data;
+        }
+        else if(receiving) 
+        {
+            // ç»§ç»­æ¥æ”¶å½“å‰å¸§
+            if(frame_len < sizeof(frame_buffer)) 
+            {
+                frame_buffer[frame_len++] = data;
+                
+                if(data == ETX) 
+                {
+                    // æ”¶åˆ°å®Œæ•´ä¸€å¸§ï¼
+                    receiving = 0;
+                    
+                    // å¤„ç†å®Œæ•´å¸§
+                    //ProcessCompleteFrame(frame_buffer, frame_len);
+                    
+                    // é€šçŸ¥ä¸Šå±‚ä»»åŠ¡
+                    rx_complete = 1;
+                }
+            } 
+            else 
+            {
+                receiving = 0;
+                frame_len = 0;
+            }
+        }
+        else
+        {
+            return;  // æœªæ”¶åˆ°å¸§å¤´ï¼Œå¿½ç•¥æ•°æ®
+        }
+    }
+}

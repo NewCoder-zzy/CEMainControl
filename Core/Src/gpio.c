@@ -68,6 +68,9 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOG, DAC_CS1_Pin|DAC_CS2_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LASER_ALL_EN_GPIO_Port, LASER_ALL_EN_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
@@ -80,10 +83,13 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, LASER_EN7_Pin|LASER_EN6_Pin|LASER_EN5_Pin|LASER_EN4_Pin, GPIO_PIN_RESET);
 
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(WK2124_CS_GPIO_Port, WK2124_CS_Pin, GPIO_PIN_SET);
+
   /*Configure GPIO pins : LASER_EN3_Pin LASER_EN2_Pin LASER_EN1_Pin RS485_DIR1_Pin
-                           RS485_DIR2_Pin */
+                           RS485_DIR2_Pin WK2124_CS_Pin */
   GPIO_InitStruct.Pin = LASER_EN3_Pin|LASER_EN2_Pin|LASER_EN1_Pin|RS485_DIR1_Pin
-                          |RS485_DIR2_Pin;
+                          |RS485_DIR2_Pin|WK2124_CS_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -112,12 +118,12 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : LASER_ALL_EN_Pin */
-  GPIO_InitStruct.Pin = LASER_ALL_EN_Pin;
+  /*Configure GPIO pins : WK2124_RST_Pin LASER_ALL_EN_Pin */
+  GPIO_InitStruct.Pin = WK2124_RST_Pin|LASER_ALL_EN_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(LASER_ALL_EN_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LASER_ALL_RDY_Pin LASER_EN16_Pin LASER_EN15_Pin LASER_EN14_Pin
                            LASER_EN13_Pin LASER_EN12_Pin */
@@ -134,6 +140,16 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : WK2124_IRQ_Pin */
+  GPIO_InitStruct.Pin = WK2124_IRQ_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(WK2124_IRQ_GPIO_Port, &GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI0_IRQn, 1, 0);
+  HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
 }
 

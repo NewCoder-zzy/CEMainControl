@@ -79,8 +79,14 @@ void Error_Handler(void);
 #define DAC_CS1_GPIO_Port GPIOG
 #define DAC_CS2_Pin GPIO_PIN_6
 #define DAC_CS2_GPIO_Port GPIOG
+#define WK2124_RST_Pin GPIO_PIN_9
+#define WK2124_RST_GPIO_Port GPIOA
 #define LASER_ALL_EN_Pin GPIO_PIN_15
 #define LASER_ALL_EN_GPIO_Port GPIOA
+#define TPC116S8_CLK_Pin GPIO_PIN_10
+#define TPC116S8_CLK_GPIO_Port GPIOC
+#define TPC116S8_MOSI_Pin GPIO_PIN_12
+#define TPC116S8_MOSI_GPIO_Port GPIOC
 #define LASER_ALL_RDY_Pin GPIO_PIN_2
 #define LASER_ALL_RDY_GPIO_Port GPIOD
 #define LASER_EN16_Pin GPIO_PIN_3
@@ -101,6 +107,12 @@ void Error_Handler(void);
 #define LASER_EN9_GPIO_Port GPIOG
 #define LASER_EN8_Pin GPIO_PIN_15
 #define LASER_EN8_GPIO_Port GPIOG
+#define WK2124_CLK_Pin GPIO_PIN_3
+#define WK2124_CLK_GPIO_Port GPIOB
+#define WK2124_MISO_Pin GPIO_PIN_4
+#define WK2124_MISO_GPIO_Port GPIOB
+#define WK2124_MOSI_Pin GPIO_PIN_5
+#define WK2124_MOSI_GPIO_Port GPIOB
 #define LASER_EN7_Pin GPIO_PIN_6
 #define LASER_EN7_GPIO_Port GPIOB
 #define LASER_EN6_Pin GPIO_PIN_7
@@ -109,6 +121,11 @@ void Error_Handler(void);
 #define LASER_EN5_GPIO_Port GPIOB
 #define LASER_EN4_Pin GPIO_PIN_9
 #define LASER_EN4_GPIO_Port GPIOB
+#define WK2124_IRQ_Pin GPIO_PIN_0
+#define WK2124_IRQ_GPIO_Port GPIOE
+#define WK2124_IRQ_EXTI_IRQn EXTI0_IRQn
+#define WK2124_CS_Pin GPIO_PIN_1
+#define WK2124_CS_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
 

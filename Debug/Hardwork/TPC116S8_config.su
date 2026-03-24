@@ -1,0 +1,5 @@
+../Hardwork/TPC116S8_config.c:13:13:TPC116S8_cs0_control	16	static
+../Hardwork/TPC116S8_config.c:17:13:TPC116S8_cs1_control	16	static
+../Hardwork/TPC116S8_config.c:36:13:TPC116S8_write_register	16	static
+../Hardwork/TPC116S8_config.c:43:13:TPC116S8_write	32	static
+../Hardwork/TPC116S8_config.c:54:6:set_dac_volt	16	static

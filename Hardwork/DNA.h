@@ -1,6 +1,5 @@
 #ifndef __DNA_H__
 #define	__DNA_H__
-#include "DataStruct.h"
 #include "stm32f4xx_hal.h"
 #include <string.h>
 #include <stdio.h>
@@ -13,7 +12,7 @@
 
 // 超时定义
 #define CMD_TIMEOUT     100     // 命令超时时间(ms)
-#define RX_BUFFER_SIZE  128     // 接收缓冲区大小
+#define RX_BUFFER_SIZE  256     // 接收缓冲区大小
 
 // 命令ID定义
 #define CMD_SET_ADDR    "F6"    // 设置地址
@@ -50,15 +49,19 @@ typedef struct {
     uint8_t hv_on;              // 高压开关状态
 } DNA_Status_t;
 
+extern uint16_t rx_len;
+extern uint8_t rx_complete;
+
 // 函数声明
-void DNA_Init(UART_HandleTypeDef *huart);
-int DNA_SendCommand(uint8_t addr, const char* cmd, const char* args, char* response, uint16_t resp_len);
-int DNA_SetAddress(uint8_t current_addr, uint8_t new_addr);
-int DNA_ReadStatus(uint8_t addr, DNA_Status_t *status);
-int DNA_HVControl(uint8_t addr, uint8_t on);
-int DNA_SetMode(uint8_t addr, uint8_t remote);
-int DNA_SetGiven(uint8_t addr, uint16_t hv, uint16_t current);
-int DNA_ReadGiven(uint8_t addr, uint16_t *hv, uint16_t *current);
+void DNA_Init(void);  // 改为WK2124端口号
+
+int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* args, char* response, uint16_t resp_len);
+int DNA_SetAddress(uint8_t wk_port,uint8_t current_addr, uint8_t new_addr);
+int DNA_ReadStatus(uint8_t wk_port,uint8_t addr, DNA_Status_t *status);
+int DNA_HVControl(uint8_t wk_port,uint8_t addr, uint8_t on);
+int DNA_SetMode(uint8_t wk_port,uint8_t addr, uint8_t remote);
+int DNA_SetGiven(uint8_t wk_port,uint8_t addr, uint16_t hv, uint16_t current);
+int DNA_ReadGiven(uint8_t wk_port,uint8_t addr, uint16_t *hv, uint16_t *current);
 
 #endif
 

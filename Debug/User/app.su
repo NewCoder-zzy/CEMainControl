@@ -1,0 +1,3 @@
+../User/app.c:28:9:sleep_1ms	4	static
+../User/app.c:42:6:app_init	40	static
+../User/app.c:61:6:app_run	8	static

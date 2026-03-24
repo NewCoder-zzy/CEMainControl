@@ -21,7 +21,10 @@
 #include "can.h"
 
 /* USER CODE BEGIN 0 */
-
+CanMsgInedx *pCan1MsgInedx;    
+CANMsg *CAN1_RxBufferIndex[3];
+CanMsgInedx *pCan2MsgInedx;    
+CANMsg *CAN2_RxBufferIndex[3];
 /* USER CODE END 0 */
 
 CAN_HandleTypeDef hcan1;
@@ -204,5 +207,201 @@ void HAL_CAN_MspDeInit(CAN_HandleTypeDef* canHandle)
 }
 
 /* USER CODE BEGIN 1 */
+void CAN1_Filter_Config(void)
+{
+    CAN_FilterTypeDef  sFilterConfig;
+    
+    /*配置CAN过滤器*/
+    sFilterConfig.FilterBank = 0;                     
+    sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
+    sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
+    sFilterConfig.FilterIdHigh = (((uint32_t)CAN1_ID_M1<<3)&0xFFFF0000)>>16;
+    sFilterConfig.FilterIdLow = (((uint32_t)CAN1_ID_M1<<3)|CAN_ID_EXT)&0xFFFF;
+    sFilterConfig.FilterMaskIdHigh = 0x0000;          
+    sFilterConfig.FilterMaskIdLow = 0x07F8;
+    sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;   //用FIFO0接收
+    sFilterConfig.FilterActivation = ENABLE;          
+    sFilterConfig.SlaveStartFilterBank = 0;
+    
+    //过滤器配置
+    if (HAL_CAN_ConfigFilter(&hcan1, &sFilterConfig) != HAL_OK)
+    {
+    	Error_Handler();
+    }
 
+    //启动CAN外围设备
+    if (HAL_CAN_Start(&hcan1) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+      
+    //激活可以RX通知
+    if (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+}
+void CAN2_Filter_Config(void)
+{
+    CAN_FilterTypeDef  sFilterConfig;
+    
+    /*配置CAN过滤器*/
+    sFilterConfig.FilterBank = 14;                     
+    sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
+    sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
+    sFilterConfig.FilterIdHigh = (((uint32_t)CAN2_ID_CT<<3)&0xFFFF0000)>>16;
+    sFilterConfig.FilterIdLow = (((uint32_t)CAN2_ID_CT<<3)|CAN_ID_EXT)&0xFFFF;
+    sFilterConfig.FilterMaskIdHigh = 0x0000;          
+    sFilterConfig.FilterMaskIdLow = 0x07F8;
+    sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO1;   //用FIFO1接收
+    sFilterConfig.FilterActivation = ENABLE;          
+    sFilterConfig.SlaveStartFilterBank = 14;
+    
+    //过滤器配置
+    if (HAL_CAN_ConfigFilter(&hcan2, &sFilterConfig) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+
+    //启动CAN外围设备
+    if (HAL_CAN_Start(&hcan2) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+      
+    //激活可以RX通知
+    if (HAL_CAN_ActivateNotification(&hcan2, CAN_IT_RX_FIFO1_MSG_PENDING) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+}
+
+
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    uint8_t  data[8];
+    CAN_RxHeaderTypeDef RxMessage;
+    CANMsg *pCAN_RxBuffer;
+    HAL_StatusTypeDef	status;
+    status = HAL_CAN_GetRxMessage(&hcan1, CAN_RX_FIFO0, &RxMessage, data);
+    if (HAL_OK == status)
+    {
+      pCAN_RxBuffer = CAN1_RxBufferIndex[pCan1MsgInedx->rx_index];
+      if(RxMessage.IDE == CAN_ID_EXT)
+      {
+        pCAN_RxBuffer->local_id = RxMessage.ExtId & 0xFF;				//本地地址
+        pCAN_RxBuffer->target_id = (RxMessage.ExtId >> 8) & 0xFF;		//目标地址
+        pCAN_RxBuffer->command = (RxMessage.ExtId >> 16) & 0xFF; 		//指令
+        pCAN_RxBuffer->dataLen = RxMessage.DLC;						//获取数据包长度
+
+        pCan1MsgInedx->tail_index = pCan1MsgInedx->rx_index;
+
+        if((pCAN_RxBuffer->dataLen > 0)&&(pCAN_RxBuffer->dataLen <= 8))
+        {
+          for(int i = 0;i < pCAN_RxBuffer->dataLen;i ++)
+          {
+            pCAN_RxBuffer->data[i] = data[i];
+          }
+        }
+
+        if(pCan1MsgInedx->rx_index >= 2)			//CAN报文缓存区接收索引计数++
+          pCan1MsgInedx->rx_index = 0;
+        else
+          pCan1MsgInedx->rx_index ++;
+
+        if(pCan1MsgInedx->execute_index == pCan1MsgInedx->rx_index)		//CAN报文缓存区溢出判断
+        {
+          printf("CAN1 OVER!\r\n");
+        }
+      }
+    }
+}
+
+void HAL_CAN_RxFifo1MsgPendingCallback(CAN_HandleTypeDef *hcan)
+{
+    uint8_t  data[8];
+    CAN_RxHeaderTypeDef RxMessage;
+    CANMsg *pCAN_RxBuffer;
+    HAL_StatusTypeDef	status;
+    status = HAL_CAN_GetRxMessage(&hcan2, CAN_RX_FIFO1, &RxMessage, data);
+    if (HAL_OK == status)
+    {
+    	pCAN_RxBuffer = CAN2_RxBufferIndex[pCan2MsgInedx->rx_index];
+      if(RxMessage.IDE == CAN_ID_EXT)
+      {
+        pCAN_RxBuffer->local_id = RxMessage.ExtId & 0xFF;				//本地地址
+        pCAN_RxBuffer->target_id = (RxMessage.ExtId >> 8) & 0xFF;		//目标地址
+        pCAN_RxBuffer->command = (RxMessage.ExtId >> 16) & 0xFF; 		//指令
+        pCAN_RxBuffer->dataLen = RxMessage.DLC;						//获取数据包长度
+
+        pCan2MsgInedx->tail_index = pCan2MsgInedx->rx_index;
+
+        if((pCAN_RxBuffer->dataLen > 0)&&(pCAN_RxBuffer->dataLen <= 8))
+        {
+          for(int i = 0;i < pCAN_RxBuffer->dataLen;i ++)
+          {
+            pCAN_RxBuffer->data[i] = data[i];
+          }
+        }
+
+        if(pCan2MsgInedx->rx_index >= 2)			//CAN报文缓存区接收索引计数++
+          pCan2MsgInedx->rx_index = 0;
+        else
+          pCan2MsgInedx->rx_index ++;
+
+        if(pCan2MsgInedx->execute_index == pCan2MsgInedx->rx_index)		//CAN报文缓存区溢出判断
+        {
+          printf("CAN2 OVER!\r\n");
+        }
+      }
+    }
+}
+
+/*******************
+发送函数
+*******************/
+void CAN_Send_Msg(CAN_HandleTypeDef *hcan,uint8_t local_id,uint8_t target_id,uint8_t command,uint8_t datalen,uint8_t *buf)
+{
+    uint32_t TxMailbox;
+    CAN_TxHeaderTypeDef TxMessage;
+	if(datalen > 8)
+	{
+	   datalen = 8;
+	}
+	/***************ID***********/
+	TxMessage.ExtId = 0;
+	TxMessage.ExtId = command;
+	TxMessage.ExtId <<= 8;
+	TxMessage.ExtId |= local_id;
+	TxMessage.ExtId <<= 8;
+	TxMessage.ExtId |= target_id;		 
+	/***************报文类型***********/
+	TxMessage.RTR = CAN_RTR_DATA;         //数据帧
+	TxMessage.IDE = CAN_ID_EXT;           //扩展模式
+	TxMessage.DLC = datalen;              //设置数据长度
+
+	if (HAL_CAN_AddTxMessage(&hcan, &TxMessage,buf, &TxMailbox) != HAL_OK)
+	{
+        Error_Handler();
+    }
+	else
+	{
+		printf("send cuscess,%d,%d!\r\n",uwTick,SysTick->VAL);
+	}
+}
+
+void CAN1SendMsg_ACK(uint8_t id,uint8_t data)
+{
+	uint8_t l_send_buffer[8];
+
+	l_send_buffer[0] = data;
+	CAN_Send_Msg(&hcan1,CAN1_ID_CT,id,0x05,1,l_send_buffer);
+}
+void CAN2SendMsg_ACK(uint8_t id,uint8_t data)
+{
+	uint8_t l_send_buffer[8];
+
+	l_send_buffer[0] = data;
+	CAN_Send_Msg(&hcan2,CAN2_ID_CT,id,0x05,1,l_send_buffer);
+}
 /* USER CODE END 1 */
