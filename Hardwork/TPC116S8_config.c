@@ -50,7 +50,7 @@ static void TPC116S8_write(TPC116S8_Handle device_handle, int regAddr, uint16_t 
 	TPC116S8_write_register(device_handle, txBuf);
 }
 
-// ??????DAC???
+
 void set_dac_volt(uint16_t id, uint16_t voltage_dac)
 {
 	if (id < 8)

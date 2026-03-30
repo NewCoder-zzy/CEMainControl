@@ -2,113 +2,8 @@
 #include "stm32f4xx.h"
 #include "main.h"
 #include "DNA.h"
+#include "spi.h"
 
-//wkxxxx  Global rigister address defines
-#define 	WK2124_GENA     0X00    //General register                    
-#define 	WK2124_GRST     0X01	//General register reset   
-#define 	WK2124_GIER     0X10	//General register interrupt enable
-#define 	WK2124_GIFR     0X11    //General register interrupt flag
-#define 	WK2124_GPORT    1		//wk2124  Global rigister of PORT
-//PAGE0
-#define 	WK2124_SPAGE    0X03	//页
-#define 	WK2124_SCR      0X04	
-#define 	WK2124_LCR      0X05	
-#define 	WK2124_FCR      0X06	
-#define 	WK2124_SIER     0X07	
-#define 	WK2124_SIFR     0X08	
-#define 	WK2124_TFCNT    0X09	
-#define 	WK2124_RFCNT    0X0A	
-#define 	WK2124_FSR      0X0B	
-#define 	WK2124_LSR      0X0C	
-#define 	WK2124_FDAT     0X0D	
-//PAGE1
-#define 	WK2124_BAUD1    0X04	
-#define 	WK2124_BAUD0    0X05    
-#define 	WK2124_PRES     0X06	
-#define 	WK2124_RFTL     0X07	
-#define 	WK2124_TFTL     0X08	
-
-//wkxxx register bit defines
-// GENA
-#define 	WK2124_GENA_UT4EN	    0x08	
-#define 	WK2124_GENA_UT3EN	    0x04	
-#define 	WK2124_GENA_UT2EN	    0x02	
-#define 	WK2124_GENA_UT1EN	    0x01	
-//GRST
-#define 	WK2124_GRST_UT4SLEEP	0x80
-#define 	WK2124_GRST_UT3SLEEP	0x40
-#define 	WK2124_GRST_UT2SLEEP	0x20
-#define 	WK2124_GRST_UT1SLEEP	0x10
-#define 	WK2124_GRST_UT4RST	    0x08
-#define 	WK2124_GRST_UT3RST	    0x04
-#define 	WK2124_GRST_UT2RST	    0x02
-#define 	WK2124_GRST_UT1RST	    0x01
-//GIER
-#define 	WK2124_GIER_UT4IE	    0x08
-#define 	WK2124_GIER_UT3IE	    0x04
-#define 	WK2124_GIER_UT2IE	    0x02
-#define 	WK2124_GIER_UT1IE	    0x01
-//GIFR
-#define 	WK2124_GIFR_UT4INT	    0x08
-#define 	WK2124_GIFR_UT3INT	    0x04
-#define 	WK2124_GIFR_UT2INT	    0x02
-#define 	WK2124_GIFR_UT1INT	    0x01
-//SPAGE
-#define 	WK2124_SPAGE0	        0x00
-#define 	WK2124_SPAGE1           0x01
-//SCR
-#define 	WK2124_SCR_SLEEPEN	    0x04
-#define 	WK2124_SCR_TXEN         0x02
-#define 	WK2124_SCR_RXEN         0x01
-//LCR
-#define 	WK2124_LCR_BREAK	    0x20
-#define 	WK2124_LCR_IREN         0x10
-#define 	WK2124_LCR_PAEN         0x08
-#define 	WK2124_LCR_PAM1         0x04
-#define 	WK2124_LCR_PAM0         0x02
-#define 	WK2124_LCR_STPL         0x01
-//FCR
-#define     WK2124_FCR_TFTRIG_28B     0xC0 
-#define     WK2124_FCR_TFTRIG24B      0x80 
-#define     WK2124_FCR_TFTRIG16B      0x40 
-#define     WK2124_FCR_TFTRIG8B       0x00
-#define     WK2124_FCR_RFTRIG28B      0x30 
-#define     WK2124_FCR_RFTRIG24B      0x20 
-#define     WK2124_FCR_RFTRIG16B      0x10 
-#define     WK2124_FCR_RFTRIG8B       0x00  
-#define     WK2124_FCR_TFEN           0x80  
-#define     WK2124_FCR_RFEN           0x40  
-#define     WK2124_FCR_TFRST          0x20  
-#define     WK2124_FCR_RFRST          0x01  
-//SIER
-#define 	WK2124_SIER_FERR_IEN      0x80
-#define 	WK2124_SIER_TFEMPTY_IEN   0x08
-#define 	WK2124_SIER_TFTRIG_IEN    0x04
-#define 	WK2124_SIER_RXOUT_IEN     0x02
-#define 	WK2124_SIER_RFTRIG_IEN    0x01
-//SIFR
-#define 	WK2124_SIFR_FERR_INT      0x80
-#define 	WK2124_SIFR_TFEMPTY_INT   0x08
-#define 	WK2124_SIFR_TFTRIG_INT    0x04
-#define 	WK2124_SIFR_RXOVT_INT     0x02
-#define 	WK2124_SIFR_RFTRIG_INT    0x01
-
-//TFCNT  
-//RFCNT
-//FSR
-#define 	WK2124_FSR_RFOE    0x80
-#define 	WK2124_FSR_RFBI    0x40
-#define 	WK2124_FSR_RFFE    0x20
-#define 	WK2124_FSR_RFPE    0x10
-#define 	WK2124_FSR_RDAT    0x08
-#define 	WK2124_FSR_TDAT    0x04
-#define 	WK2124_FSR_TFULL   0x02
-#define 	WK2124_FSR_TBUSY   0x01
-//LSR
-#define 	WK2124_LSR_OE       0x08
-#define 	WK2124_LSR_BI       0x04
-#define 	WK2124_LSR_FE       0x02
-#define 	WK2124_LSR_PE       0x01
 
 //---------------------------------------------------------------------------
 // WK2124 SPI
@@ -123,6 +18,56 @@ WK2124_Port_TypeDef wk2124_ports[4] = {
     {.port = 1}, {.port = 2}, {.port = 3}, {.port = 4}
 };
 
+void Wk2124RstInit(void)  //硬件初始化
+{
+    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, RESET);
+    HAL_Delay(10);
+    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, SET);
+    HAL_Delay(50);
+}
+
+void RS485_RX_ENABLE(uint8_t channel)     // 接收模式0
+{
+	switch(channel)
+	{
+		case 1:
+			 HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_RESET); 
+			 break;
+        case 2:
+             HAL_GPIO_WritePin(RS485_DIR2_GPIO_Port, RS485_DIR2_Pin, GPIO_PIN_RESET); 
+             break; 
+        case 3:
+             HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_RESET); 
+             break; 
+        case 4:
+             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_RESET); 
+             break; 
+        default:
+             break;
+
+	}
+}
+void RS485_TX_ENABLE(uint8_t channel)   // 发送模式1
+{
+    switch(channel)
+	{
+        case 1:
+             HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_SET); 
+             break; 
+        case 2:
+             HAL_GPIO_WritePin(RS485_DIR2_GPIO_Port, RS485_DIR2_Pin, GPIO_PIN_SET); 
+             break;
+        case 3:
+             HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_SET);
+                break;      
+        case 4:
+             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_SET);
+                break;
+        default:
+                break;
+    }
+}
+
 static void WK2124_cs_control(FunctionalState state)
 {
     HAL_GPIO_WritePin(WK2124_CS_GPIO_Port, WK2124_CS_Pin, !state);
@@ -134,63 +79,6 @@ static uint8_t WK2124_SPI_ReadWriteByte(uint8_t TxData)
     HAL_SPI_TransmitReceive(&hspi1, &TxData, &RxData, 1, HAL_MAX_DELAY);
     return RxData;
 }
-
-
-/**
- * @brief 初始化 WK2124 芯片
- */
-void WK2124_Init(void)
-{
-    // 1、硬件复位
-    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, RESET);
-    HAL_Delay(10);
-    HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, SET);
-    HAL_Delay(50);
-
-    // 2、软复位
-    WK2124_WriteReg(WK2124_GPORT, WK2124_GRST, WK2124_GRST_UT4RST|WK2124_GRST_UT3RST|WK2124_GRST_UT2RST|WK2124_GRST_UT1RST);
-    HAL_Delay(1);
-    WK2124_WriteReg(WK2124_GPORT, WK2124_GRST, 0x00);
-
-    // 3. 使能4路串口时钟
-    WK2124_WriteReg(WK2124_GPORT, WK2124_GENA, WK2124_GENA_UT4EN|WK2124_GENA_UT3EN|WK2124_GENA_UT2EN|WK2124_GENA_UT1EN);
-
-    // 5. 使能4路串口中断
-    WK2124_WriteReg(WK2124_GPORT, WK2124_GIER, WK2124_GIER_UT4IE|WK2124_GIER_UT3IE|WK2124_GIER_UT2IE|WK2124_GIER_UT1IE);
-}
-/**
-/**
- * @brief 初始化指定串口
- * @param port 串口号 1-4
- * @param baudrate 波特率
- * @param databits 数据位 5-8
- * @param stopbits 停止位 1-2
- * @param parity 校验位 0:无,1:奇,2:偶
- */
-void WK2124_Port_Init(uint8_t port, uint32_t baudrate, uint8_t databits, uint8_t stopbits, uint8_t parity)
-{
-    if (port < 1 || port > 4) return;
-
-    wk2124_ports[port-1].baudrate = baudrate;
-    wk2124_ports[port-1].databits = databits;
-    wk2124_ports[port-1].stopbits = stopbits;
-    wk2124_ports[port-1].parity = parity;
-
-    // 设置波特率
-    WK2124_SetBaudRate(port, baudrate);
-
-    // 设置数据格式
-    WK2124_SetLineCode(port, databits, stopbits, parity);
-
-    // 使能接收 28BYTE触发中断
-    WK2124_WriteReg(port, WK2124_FCR, WK2124_FCR_RFEN | WK2124_FCR_TFEN | WK2124_FCR_RFTRIG28B);
-
-    // 使能接收中断(触点+超时)
-    WK2124_EnableInterrupt(port, WK2124_SIER_RFTRIG_IEN);
-    WK2124_EnableInterrupt(port, WK2124_SIER_RXOUT_IEN);
-
-}
-
 
 /**
  * @brief 写 WK2124 寄存器
@@ -217,6 +105,7 @@ uint8_t WK2124_ReadReg(uint8_t port, uint8_t reg)
     WK2124_SPI_ReadWriteByte(cmd);
     data = WK2124_SPI_ReadWriteByte(0xFF);//写入任意数据以读数据
 
+    WK2124_cs_control(DISABLE);
     return data;
 }
 
@@ -249,183 +138,246 @@ static void WK2124_ReadFifo(uint8_t port, uint8_t *pData, uint16_t len)
     }
     WK2124_cs_control(DISABLE);
 }
+/**************************WK_RxChars*******************************************/
+//函数功能:读取子串口fifo中的数据
+// port:端口号
+// recbuf:接收到的数据
+// 返回值：接收数据的长度
+/**************************WK_RxChars********************************************/
+int WkUartRxChars(uint8_t port,uint8_t *recbuf)
+{
+	uint8_t  fsr=0,rfcnt=0,rfcnt2=0,sifr=0;
+    int len = 0;
+
+	sifr= WK2124_ReadReg(port,WK2XXX_SIFR_REG);
+	if((sifr&SIFR_RFTRIG_INT_BIT)||(sifr&SIFR_RXOVT_INT_BIT))//有接收中断和接收超时中断
+	{ 
+		fsr  = WK2124_ReadReg(port,WK2XXX_FSR_REG);
+		if (fsr & FSR_RDAT_BIT)  //有数据
+        {
+            rfcnt = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            if(rfcnt == 0)
+            {
+                rfcnt=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            }
+            rfcnt2 = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            if(rfcnt2==0)
+            {
+                rfcnt2=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            }
+            /*判断fifo中数据个数*/
+            rfcnt = (rfcnt2 >= rfcnt)?rfcnt:rfcnt2;
+            len=(rfcnt==0)?256:rfcnt;	
+            WK2124_ReadFifo(port,recbuf,len);
+            return len;
+		}
+        else
+        {
+			return len;
+		}
+	}
+	return len;
+}
+
+/*******WkInit*******************************************/
+//函数功能：初始化子串口
+/*******************************************************/
+void Wk2124UartInit(uint8_t port)
+{
+    uint8_t gena,grst,gier,sier,scr;
+	// 1、使能子串口时钟
+    gena = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GENA_REG);
+	gena = gena|(1<<(port-1));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GENA_REG,gena);
+	// 2、软件复位子串口
+	grst = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GRST_REG);
+	grst = grst|(1<<(port-1));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GRST_REG,grst);
+	// 3、使能串口总中断
+	gier = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GIER_REG);
+	gier = gier|(1<<(port-1));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GIER_REG,gier);
+
+	// 4、使能子串口接收触点中断和超时中断
+	sier = WK2124_ReadReg(port,WK2XXX_SIER_REG); 
+	sier |= SIER_RFTRIG_IEN_BIT|SIER_RXOUT_IEN_BIT;
+	WK2124_WriteReg(port,WK2XXX_SIER_REG,sier);
+
+	// 5、初始化FIFO和设置固定中断触点
+	WK2124_WriteReg(port,WK2XXX_FCR_REG,0XFF); 
+	//设置任意中断触点，如果下面的设置有效，
+	//那么上面FCR寄存器中断的固定中断触点将失效
+	WK2124_WriteReg(port,WK2XXX_SPAGE_REG,1);//切换到page1
+	WK2124_WriteReg(port,WK2XXX_RFTL_REG,0X40);//设置接收触点为64个字节
+	WK2124_WriteReg(port,WK2XXX_TFTL_REG,0X10);//设置发送触点为16个字节
+	WK2124_WriteReg(port,WK2XXX_SPAGE_REG,0);//切换到page0 
+
+	// 6、使能子串口的发送和接收使能
+	scr = WK2124_ReadReg(port,WK2XXX_SCR_REG); 
+	scr |= SCR_TXEN_BIT|SCR_RXEN_BIT;
+	WK2124_WriteReg(port,WK2XXX_SCR_REG,scr);	 
+    
+    // 7、485切换成接收模式
+    RS485_RX_ENABLE(port);
+}
+
+
+/******************************Wk_DeInit*******************************************/
+//函数功能：初始化子串口
+/*********************************************************************************/
+void Wk2124UartDeInit(uint8_t port)
+{
+	 uint8_t gena,grst,gier;
+	//关闭子串口总时钟
+	gena = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GENA_REG);
+	gena = gena&(~(1<<(port-1)));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GENA_REG,gena);
+	//使能子串口总中断
+	gier = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GIER_REG);
+	gier = gier&(~(1<<(port-1)));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GIER_REG,gier);
+	//软件复位子串口
+	grst = WK2124_ReadReg(WK2XXX_G_PORT,WK2XXX_GRST_REG);
+	grst = grst|(1<<(port-1));
+	WK2124_WriteReg(WK2XXX_G_PORT,WK2XXX_GRST_REG,grst);
+	
+}
 
 /**
  * @brief 设置波特率
  * @note 假设WK2124晶振频率为11.0592MHz
- *       分频系数 = 晶振频率 / (2 * 波特率)
+ *       分频系数 = 晶振频率 / (16 * 波特率) - 1
  *       整数部分 = floor(分频系数)
- *       小数部分 = round((分频系数 - 整数部分) * 16)
+ *       小数部分 = round((分频系数 - 整数部分) * 10)
  */
 void WK2124_SetBaudRate(uint8_t port, uint32_t baudrate)
 {
     uint16_t divisor_int;
     uint8_t divisor_frac;
-    uint32_t crystal = 11059200;  // 11.0592MHz，请根据实际晶振修改
+    uint8_t scr;
+    uint32_t crystal = WK2XXX_FREQ_CLK;  // 11.0592MHz，请根据实际晶振修改
 
     // 计算分频系数
-    float divisor = (float)crystal / (2.0f * baudrate);
+    float divisor = (float)crystal / (16.0f * baudrate) - 1;
 
     // 分离整数和小数部分
     divisor_int = (uint16_t)divisor;
-    divisor_frac = (uint8_t)((divisor - divisor_int) * 16 + 0.5f);  // 四舍五入
+    divisor_frac = (uint8_t)((divisor - divisor_int) * 10);
 
-    // 限制范围
-    if (divisor_frac > 15) divisor_frac = 15;
 
-    // 写入寄存器
-    WK2124_WriteReg(port, WK2124_BAUD0, divisor_int & 0xFF);
-    WK2124_WriteReg(port, WK2124_BAUD1, (divisor_int >> 8) & 0xFF);
-    WK2124_WriteReg(port, WK2124_PRES, divisor_frac);
+//    printf("divisor_int = %d\r\n",divisor_int);
+//    printf("divisor_frac = %d\r\n",divisor_frac);
+
+    //关掉子串口收发使能
+	scr = WK2124_ReadReg(port,WK2XXX_SCR_REG); 
+	WK2124_WriteReg(port,WK2XXX_SCR_REG,0);
+
+    //设置波特率相关寄存器
+    WK2124_WriteReg(port, WK2XXX_SPAGE_REG, 0x01);   //切到第1页
+    WK2124_WriteReg(port, WK2XXX_BAUD0_REG, divisor_int & 0xFF);
+    WK2124_WriteReg(port, WK2XXX_BAUD1_REG, (divisor_int >> 8) & 0xFF);
+    WK2124_WriteReg(port, WK2XXX_PRES_REG, divisor_frac);
+    uint8_t baud0 = WK2124_ReadReg(port, WK2XXX_BAUD0_REG);
+    uint8_t baud1 = WK2124_ReadReg(port, WK2XXX_BAUD1_REG);
+    uint8_t pres = WK2124_ReadReg(port, WK2XXX_PRES_REG);
+    printf("baud0 = %d\r\n",baud0);
+    printf("baud1 = %d\r\n",baud1);
+    printf("pres = %d\r\n",pres);
+
+    //切回第0页
+    WK2124_WriteReg(port, WK2XXX_SPAGE_REG , 0x00);  //切回第0页
+
+    //使能子串口收发使能
+    WK2124_WriteReg(port,WK2XXX_SCR_REG,scr);
 }
 
-// #define 	B600   		0
-// #define 	B1200  		1
-// #define 	B2400   	2
-// #define 	B4800   	3
-// #define 	B9600   	4
-// #define 	B19200   	5
-// #define 	B38400   	6
-// #define 	B76800   	7
-// #define 	B1800   	8
-// #define 	B3600   	9
-// #define 	B7200   	10
-// #define 	B14400   	11
-// #define 	B28800   	12
-// #define 	B57600   	13
-// #define 	B115200   	14
-// #define 	B230400   	15
-// void Wk2124SetBaud(uint8_t port,uint32_t baud)
-// {  
-// 	uint8_t baud1,baud0,pres,scr;
-// 	switch (baud)	{
-// 	case 600:   	baud1=0x4;  baud0=0x7f; pres=0; break;
-//     case 1200:  	baud1=0x2;  baud0=0x3F; pres=0; break;
-//     case 2400:		baud1=0x1;	baud0=0x1f;	pres=0;	break;
-//     case 4800:		baud1=0x00;	baud0=0x8f;	pres=0;	break;
-//     case 9600:		baud1=0x00;	baud0=0x47;	pres=0;	break;
-//     case 19200:		baud1=0x00;	baud0=0x23;	pres=0;	break;
-//     case 38400:		baud1=0x00;	baud0=0x11;	pres=0;	break;	
-//     case 76800:		baud1=0x00;	baud0=0x08;	pres=0;	break; 
-//     case 1800:		baud1=0x01;	baud0=0x7f;	pres=0;	break;
-//     case 3600:		baud1=0x00;	baud0=0xbf;	pres=0;	break;
-//     case 7200:		baud1=0x00;	baud0=0x5f;	pres=0;	break;
-//     case 14400:		baud1=0x00;	baud0=0x2f;	pres=0;	break;
-//     case 28800:		baud1=0x00;	baud0=0x17;	pres=0;	break;
-//     case 57600:	 	baud1=0x00;	baud0=0x0b;	pres=0; break;
-//     case 115200:	baud1=0x00;	baud0=0x05;	pres=0;	break;
-//     case 230400:	baud1=0x00;	baud0=0x02;	pres=0;	break;
-//     default:		baud1=0x00;	baud0=0x00;	pres=0; break;	
-//   }
-// 	//关使能
-// 	scr=Wk2124ReadReg(port,WK2124_SCR); 
-// 	Wk2124WriteReg(port,WK2124_SCR,0);
-// 	//设置波特率
-// 	Wk2124WriteReg(port,WK2124_SPAGE,1);//切page1
-// 	Wk2124WriteReg(port,WK2124_BAUD1,baud1);
-// 	Wk2124WriteReg(port,WK2124_BAUD0,baud0);
-// 	Wk2124WriteReg(port,WK2124_PRES,pres);
-// 	Wk2124WriteReg(port,WK2124_SPAGE,0);//切page0 
-// 	//开使能
-// 	Wk2124WriteReg(port,WK2124_SCR,scr);
-// }
 
+/**************************设置数据格式*******************************************************/
+//函数功能：设置子串口通信数据格式。设置停止位和校验方式
+//参数：
+/**********************************************************************************************/
+// stopformat:支持一位停止位和两位停止位，参数如下：
+//WK2XXX_UART_STOPBITS_1 ,WK2XXX_UART_STOPBITS_2
+/**********************************************************************************************/
+//paritytype:校验方式：支持多种校验方式：NONE(无校验),ODD,EVEN,MARK,SPACE，具体函数参数如下：
+//WK2XXX_UART_PARITY_NONE,  无校验
+//WK2XXX_UART_PARITY_ODD,   奇校验
+//WK2XXX_UART_PARITY_EVEN,  偶校验
+//WK2XXX_UART_PARITY_MARK ，MARK校验,1校验
+//WK2XXX_UART_PARITY_SPACE，SPACE校验，0校验
+/***********************************************************************************************/
+/**************************Wk2xxxFormatSet()*******************************************************/
+unsigned char WkUartFormatSet(uint8_t port,uint8_t stopformat,uint8_t paritytype)
+{  
+	unsigned char scr=0,sier=0,lcr=0;
 
-/**
- * @brief 设置数据格式
- */
-void WK2124_SetLineCode(uint8_t port, uint8_t databits, uint8_t stopbits, uint8_t parity)
-{
-    uint8_t scr = 0;
+	//关闭串口收发使能、中断使能
+	scr = WK2124_ReadReg(port,WK2XXX_SCR_REG); 
+	WK2124_WriteReg(port,WK2XXX_SCR_REG,0);
+	sier = WK2124_ReadReg(port,WK2XXX_SIER_REG); 
+	WK2124_WriteReg(port,WK2XXX_SIER_REG,0);
 
-    // 数据位 (5-8)
-    if (databits >= 5 && databits <= 8) {
-        scr |= (databits - 5);
+    if(stopformat==WK2XXX_UART_STOPBITS_1)
+    {
+        lcr=lcr|0;
+    }
+	else if(stopformat==WK2XXX_UART_STOPBITS_2)
+    {
+		lcr=lcr|LCR_STPL_BIT;
+	}
+	else 
+    {
+		return 1;
+	}
+
+    /**/
+    if(paritytype==WK2XXX_UART_PARITY_NONE){
+        lcr=lcr|0;
+    }
+    else if(paritytype==WK2XXX_UART_PARITY_ODD){
+        lcr=lcr|(LCR_PAM0_BIT | LCR_PAEN_BIT);
+    }
+    else if(paritytype==WK2XXX_UART_PARITY_EVEN){
+        lcr=lcr|(LCR_PAM1_BIT | LCR_PAEN_BIT);
+    }
+    else if(paritytype==WK2XXX_UART_PARITY_MARK){
+        lcr=lcr|(LCR_PAM0_BIT | LCR_PAM1_BIT|LCR_PAEN_BIT);
+    }
+    else if(paritytype==WK2XXX_UART_PARITY_SPACE){
+        lcr=lcr|LCR_PAEN_BIT;
+    }
+    else {
+        return 1;
     }
 
-    // 停止位 (1:1位, 2:2位)
-    if (stopbits == 2) {
-        scr |= (1 << 2);
-    }
-
-    // 校验位
-    if (parity != 0) {
-        scr |= (1 << 3);  // 使能校验
-        if (parity == 1) {
-            scr |= (1 << 4);  // 奇校验
-        } else {
-            scr &= ~(1 << 4); // 偶校验
-        }
-    }
-
-    WK2124_WriteReg(port, WK2124_SCR, scr);
+    WK2124_WriteReg(port,WK2XXX_LCR_REG,lcr);
+    //使能子串口收发使能
+    WK2124_WriteReg(port,WK2XXX_SCR_REG,scr);
+    WK2124_WriteReg(port,WK2XXX_SIER_REG,sier);
+            
+    printf("Wk_FormatSet--LCR:%x,SCR:%x,SIER:%x\n",lcr,scr,sier);
+    return 0;
+		
 }
 
-/**
- * @brief 使能串口中断
- * @param int_type 中断类型: WK2124_INT_RX, WK2124_INT_TX, WK2124_INT_RX_TIMEOUT
- */
-void WK2124_EnableInterrupt(uint8_t port, uint8_t int_type)
-{
-    uint8_t sier = WK2124_ReadReg(port, WK2124_SIER);
-    sier |= int_type;
-    WK2124_WriteReg(port, WK2124_SIER, sier);
-}
-/**
- * @brief 禁用串口中断
- */
-void WK2124_DisableInterrupt(uint8_t port, uint8_t int_type)
-{
-    uint8_t sier = WK2124_ReadReg(port, WK2124_SIER);
-    sier &= ~int_type;
-    WK2124_WriteReg(port, WK2124_SIER, sier);
-}
+
 
 /**
- * @brief 发送单个字节
- */
-HAL_StatusTypeDef WK2124_SendByte(uint8_t port, uint8_t data)
-{
-    uint8_t fsr = WK2124_ReadReg(port, WK2124_FSR);
-
-    if (fsr & WK2124_FSR_TFULL) {
-        return HAL_BUSY;  // 发送FIFO满
-    }
-
-    WK2124_WriteFifo(port, &data, 1);
-    return HAL_OK;
-}
-
-/**
- * @brief 发送多个字节
+ * @brief 发送N个字节
  */
 HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 {
-    uint16_t sent = 0;
     uint8_t fsr;
-    uint8_t tfcnt;
-    uint16_t chunk;
+    uint32_t timeout = 0;
 
-    while (sent < len) {
-        fsr = WK2124_ReadReg(port, WK2124_FSR);
+    RS485_TX_ENABLE(port);  // 切换成发送模式
+    fsr = WK2124_ReadReg(port, WK2XXX_FSR_REG);
+    printf("PORT%d-fsr = %x\r\n",port,fsr);
 
-        if (fsr & WK2124_FSR_TFULL) 
-        {
-            // FIFO满，等待一小段时间
-            HAL_Delay(1);
-            continue;
-        }
 
-        tfcnt = WK2124_ReadReg(port, WK2124_TFCNT);  // 当前FIFO中的数据计数
-        chunk = 4 - tfcnt;  // FIFO深度为4
-        if (chunk > (len - sent)) {
-            chunk = len - sent;
-        }
-
-        WK2124_WriteFifo(port, &pData[sent], chunk);
-        sent += chunk;
-    }
-
+    WK2124_WriteFifo(port, pData, len);
+    
+    RS485_RX_ENABLE(port);  // 切换回接收模式
     return HAL_OK;
 }
 
@@ -439,13 +391,13 @@ uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen)
     uint16_t rfcnt;
     uint16_t toRead;
 
-    fsr = WK2124_ReadReg(port, WK2124_FSR);
+    fsr = WK2124_ReadReg(port, WK2XXX_FSR_REG);
 
-    if (!(fsr & WK2124_FSR_RDAT)) {
+    if (!(fsr & FSR_RDAT_BIT)) {
         return 0;  // 没有数据
     }
 
-    rfcnt = WK2124_ReadReg(port, WK2124_RFCNT);
+    rfcnt = WK2124_ReadReg(port, WK2XXX_RFCNT_REG);
     if (rfcnt == 0) {
         rfcnt = 256;  // 0表示256字节
     }
@@ -456,82 +408,40 @@ uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen)
     return toRead;
 }
 
-/**
- * @brief 获取全局中断状态
- * @return 中断标志位
- */
-uint8_t WK2124_GetIRQStatus(void)
-{
-    return WK2124_ReadReg(WK2124_GPORT, WK2124_GIFR) & 0x0F;
-}
 
-/**
- * @brief 获取FIFO状态
- */
-uint8_t WK2124_GetFIFOStatus(uint8_t port)
-{
-    return WK2124_ReadReg(port, WK2124_FSR);
-}
 
-/**
- * @brief 获取接收FIFO中的数据个数
- */
-uint16_t WK2124_GetRxCount(uint8_t port)
-{
-    uint8_t cnt = WK2124_ReadReg(port, WK2124_RFCNT);
-    if (cnt == 0) return 256;
-    return cnt;
-}
+
+// /**
+//  * @brief 获取接收FIFO中的数据个数
+//  */
+// uint16_t WK2124_GetRxCount(uint8_t port)
+// {
+//     uint8_t cnt = WK2124_ReadReg(port, WK2124_RFCNT);
+//     if (cnt == 0) return 256;
+//     return cnt;
+// }
 
 /**
  * @brief 获取发送FIFO中的数据个数
  */
-uint16_t WK2124_GetTxCount(uint8_t port)
+int WkUartTxLen(uint8_t port)
 {
-    return WK2124_ReadReg(port, WK2124_TFCNT);
-}
-
-uint8_t rx_buffer[4][WK2124_BuffMaxLen];
-
-/**
- * @brief 中断处理函数 (在外部中断回调中调用)
- */
-void WK2124_IRQHandler(void)
-{
-    uint8_t irq_status = WK2124_GetIRQStatus();
-
-    // 处理串口1中断
-    if (irq_status & WK2124_GIFR_UT1INT)
-    {
-    	wk2124_ports[0].rx_count = WK2124_ReceiveArray(1, wk2124_ports[0].rx_buffer, WK2124_BuffMaxLen);
-        if (wk2124_ports[0].rx_count > 0)
-		{
-            DNA_UART_IRQHandler(1);  // 将接收到的数据存入端口缓冲区或进行其他处理   
-        }
-    }
-    if (irq_status & WK2124_GIFR_UT2INT) 
+	uint8_t fsr,tfcnt;
+	int len = 0;
+	fsr   = WK2124_ReadReg(port,WK2XXX_FSR_REG);
+	tfcnt = WK2124_ReadReg(port,WK2XXX_TFCNT_REG);
+	if(fsr & FSR_TFULL_BIT)
+    { 
+	  len = 0;
+	}
+	else
 	{
-
-    }
-    if (irq_status & WK2124_GIFR_UT3INT)
-    {
-
-    }
-    if (irq_status & WK2124_GIFR_UT4INT)
-    {
-
-    }
+		len = 256-tfcnt;
+	}
+    return len;
 }
 
-/**
- * @brief 外部中断回调函数 (在stm32f4xx_it.c中调用)
- */
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
-{
-    if (GPIO_Pin == WK2124_IRQ_Pin) {
-        WK2124_IRQHandler();
-    }
-}
+
 
 
 static uint8_t receiving = 0;  // 是否在接收帧中
@@ -582,3 +492,122 @@ void DNA_UART_IRQHandler(WK2124_Port_TypeDef *Pport)
         }
     }
 }
+
+/**
+ * @brief 初始化 WK2124 芯片
+ */
+void WK2124_Init(void)
+{
+    Wk2124RstInit();  // 硬件复位
+
+    Wk2124UartInit(1);  // 初始化串口1
+    Wk2124UartInit(2);  // 初始化串口2
+    Wk2124UartInit(3);  // 初始化串口3
+    Wk2124UartInit(4);  // 初始化串口4
+
+    // 设置默认波特率和数据格式
+    WK2124_SetBaudRate(1,115200);   //波特率115200, 默认8数据位, 1停止位, 无校验
+    WK2124_SetBaudRate(2,115200);   //波特率115200, 默认8数据位, 1停止位, 无校验
+    WK2124_SetBaudRate(3,115200);   //波特率115200, 默认8数据位, 1停止位, 无校验
+    WK2124_SetBaudRate(4,115200);   //波特率115200, 默认8数据位, 1停止位, 无校验
+
+    // //设置子串口数据格式
+    // /*不调用下面设置函数，默认为8位数据位，1位停止位，无校验*/	
+	// /*一位停止位实例*/
+    // WkUartFormatSet(1,WK2XXX_UART_STOPBITS_1,WK2XXX_UART_PARITY_NONE);//串口1，1停止位，无校验
+	// WkUartFormatSet(2,WK2XXX_UART_STOPBITS_1,WK2XXX_UART_PARITY_ODD);//串口2 ，1位停止位，奇校验
+	// WkUartFormatSet(3,WK2XXX_UART_STOPBITS_1,WK2XXX_UART_PARITY_EVEN);//串口3 ，1位停止位，偶校验
+	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_1,WK2XXX_UART_PARITY_MARK);//串口4 ， 1位停止位，mark校验
+	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_1,WK2XXX_UART_PARITY_SPACE);//串口4 ， 1位停止位，space校验
+	
+    // /*两位停止位的实例*/		
+    // WkUartFormatSet(1,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_NONE);//串口1，2停止位，无校验
+	// WkUartFormatSet(2,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_ODD);//串口2 ，2位停止位，奇校验
+	// WkUartFormatSet(3,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_EVEN);//串口3 ，2位停止位，偶校验
+	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_MARK);//串口4 ， 2位停止位，mark校验
+	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_SPACE);//串口4 ， 2位停止位，space校验
+
+}
+
+uint8_t WkUartProcess(void)
+{ 
+	int rxlen=0;
+	uint8_t gifr,rxbuf[260];
+	gifr= WK2124_ReadReg(WK2XXX_G_PORT, WK2XXX_GIFR_REG);
+	do{
+			//判断子串口1是否有中断
+			if(gifr&GIFR_UT1INT_BIT){ /*数据处理*/
+					/*数据接收*/
+					 rxlen=WkUartRxChars(1,rxbuf);//一次接收的数据不会超过256Byte
+					/*数据发送*/
+					//把接收的数据发送出去
+					 if(rxlen>0)
+					 {
+							WK2124_ReadFifo(1,rxbuf,rxlen);
+							DNA_UART_IRQHandler(1);  // 将接收到的数据存入端口缓冲区或进行其他处理
+					 }
+				 
+			 }
+			
+			//判断子串口2是否有中断
+			if(gifr&GIFR_UT2INT_BIT){
+				/*数据接收*/
+						rxlen=WkUartRxChars(2,rxbuf);//一次接收的数据不会超过256Byte
+						/*数据发送*/
+						//把接收的数据发送出去
+						if(rxlen>0){
+						  WK2124_ReadFifo(2,rxbuf,rxlen);
+						  DNA_UART_IRQHandler(2);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						}
+			
+			 }
+			//判断子串口3是否有中断
+			if(gifr&GIFR_UT3INT_BIT){
+				    /*数据接收*/
+						rxlen=WkUartRxChars(3,rxbuf);//一次接收的数据不会超过256Byte
+						/*数据发送*/
+						//把接收的数据发送出去
+				    if(rxlen>0){
+						  WK2124_ReadFifo(3,rxbuf,rxlen);
+						  DNA_UART_IRQHandler(3);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						}
+			}
+			//判断子串口4是否有中断
+			if(gifr&GIFR_UT4INT_BIT){
+				    /*数据接收*/
+						rxlen=WkUartRxChars(4,rxbuf);//一次接收的数据不会超过256Byte
+						/*数据发送*/
+						//把接收的数据发送出去
+				    if(rxlen>0){
+						  WK2124_ReadFifo(4,rxbuf,rxlen);
+						  DNA_UART_IRQHandler(4);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						}
+			}
+			
+		  gifr= WK2124_ReadReg(WK2XXX_G_PORT, WK2XXX_GIFR_REG);
+	}while(gifr&0x0f);
+	
+	return gifr;
+}
+
+uint8_t rx_buffer[4][WK2124_BuffMaxLen];
+
+/**
+ * @brief 中断处理函数 (在外部中断回调中调用)
+ */
+void WK2124_IRQHandler(void)
+{
+
+	WkUartProcess();
+}
+
+/**
+ * @brief 外部中断回调函数 (在stm32f4xx_it.c中调用)
+ */
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == WK2124_IRQ_Pin) {
+        WK2124_IRQHandler();
+    }
+}
+
