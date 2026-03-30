@@ -75,12 +75,12 @@ void Error_Handler(void);
 #define LED_ERR_GPIO_Port GPIOF
 #define LED_RUN_Pin GPIO_PIN_8
 #define LED_RUN_GPIO_Port GPIOF
-#define DAC_CS1_Pin GPIO_PIN_3
-#define DAC_CS1_GPIO_Port GPIOG
-#define DAC_CS2_Pin GPIO_PIN_6
-#define DAC_CS2_GPIO_Port GPIOG
 #define WK2124_RST_Pin GPIO_PIN_9
 #define WK2124_RST_GPIO_Port GPIOA
+#define DAC_CS1_Pin GPIO_PIN_11
+#define DAC_CS1_GPIO_Port GPIOA
+#define DAC_CS2_Pin GPIO_PIN_12
+#define DAC_CS2_GPIO_Port GPIOA
 #define LASER_ALL_EN_Pin GPIO_PIN_15
 #define LASER_ALL_EN_GPIO_Port GPIOA
 #define TPC116S8_CLK_Pin GPIO_PIN_10

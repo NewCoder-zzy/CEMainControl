@@ -59,6 +59,6 @@ void set_dac_volt(uint16_t id, uint16_t voltage_dac)
 	}
 	else if (id < 16)
 	{
-		TPC116S8_write(TPC116S8_1, id, voltage_dac);
+		TPC116S8_write(TPC116S8_1, id-8, voltage_dac);
 	}
 }

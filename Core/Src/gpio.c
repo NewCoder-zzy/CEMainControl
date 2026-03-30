@@ -65,10 +65,7 @@ void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOF, LED_ERR_Pin|LED_RUN_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOG, DAC_CS1_Pin|DAC_CS2_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOA, WK2124_RST_Pin|DAC_CS1_Pin|DAC_CS2_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(LASER_ALL_EN_GPIO_Port, LASER_ALL_EN_Pin, GPIO_PIN_RESET);
@@ -109,17 +106,8 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOF, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : DAC_CS1_Pin DAC_CS2_Pin LASER_EN11_Pin LASER_EN10_Pin
-                           LASER_EN9_Pin LASER_EN8_Pin */
-  GPIO_InitStruct.Pin = DAC_CS1_Pin|DAC_CS2_Pin|LASER_EN11_Pin|LASER_EN10_Pin
-                          |LASER_EN9_Pin|LASER_EN8_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : WK2124_RST_Pin LASER_ALL_EN_Pin */
-  GPIO_InitStruct.Pin = WK2124_RST_Pin|LASER_ALL_EN_Pin;
+  /*Configure GPIO pins : WK2124_RST_Pin DAC_CS1_Pin DAC_CS2_Pin LASER_ALL_EN_Pin */
+  GPIO_InitStruct.Pin = WK2124_RST_Pin|DAC_CS1_Pin|DAC_CS2_Pin|LASER_ALL_EN_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -133,6 +121,13 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : LASER_EN11_Pin LASER_EN10_Pin LASER_EN9_Pin LASER_EN8_Pin */
+  GPIO_InitStruct.Pin = LASER_EN11_Pin|LASER_EN10_Pin|LASER_EN9_Pin|LASER_EN8_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LASER_EN7_Pin LASER_EN6_Pin LASER_EN5_Pin LASER_EN4_Pin */
   GPIO_InitStruct.Pin = LASER_EN7_Pin|LASER_EN6_Pin|LASER_EN5_Pin|LASER_EN4_Pin;

@@ -52,14 +52,22 @@ void app_init(void)
 	HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_SET);
 	// 发送数据
-	uint8_t test_data[] = "Hello WK2124!\r\n";
+//	uint8_t test_data[] = "Hello WK2124!\r\n";
 //	WK2124_SendArray(1, test_data, sizeof(test_data) - 1);
 //	WK2124_SendArray(2, test_data, sizeof(test_data) - 1);
 //	WK2124_SendArray(3, test_data, sizeof(test_data) - 1);
 //	WK2124_SendArray(4, test_data, sizeof(test_data) - 1);
 
+	for(int i = 0; i<16; i++)
+	{
+		set_dac_volt(i,0x0);
+	}
 
-	set_dac_volt(1,0xFFFF);
+
+	for(int i = 0; i<16; i++)
+	{
+		set_dac_volt(i,0x3FFF);
+	}
 
 }
 void app_run(void)
