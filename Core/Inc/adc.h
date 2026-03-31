@@ -35,13 +35,14 @@ extern "C" {
 extern ADC_HandleTypeDef hadc3;
 
 /* USER CODE BEGIN Private defines */
-
+  #define ADC_DMA_SIZE 15
+  extern uint16_t adc_source[ADC_DMA_SIZE];
 /* USER CODE END Private defines */
 
 void MX_ADC3_Init(void);
 
 /* USER CODE BEGIN Prototypes */
-
+void get_adc_chip(uint16_t *result);
 /* USER CODE END Prototypes */
 
 #ifdef __cplusplus

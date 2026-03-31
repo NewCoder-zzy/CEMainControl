@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "TPC116S8_config.h"
+#include "TPC116S8.h"
 #include "gpio.h"
 #include "spi.h"
 
@@ -31,8 +31,6 @@ static TPC116S8_Device TPC116S8_1_device = {
 const TPC116S8_Handle TPC116S8_0 = &TPC116S8_0_device;
 const TPC116S8_Handle TPC116S8_1 = &TPC116S8_1_device;
 
-
-
 static void TPC116S8_write_register(TPC116S8_Handle device_handle, uint8_t *data_buffer)
 {
 	device_handle->cs_control(ENABLE);
@@ -50,7 +48,6 @@ static void TPC116S8_write(TPC116S8_Handle device_handle, int regAddr, uint16_t 
 	TPC116S8_write_register(device_handle, txBuf);
 }
 
-
 void set_dac_volt(uint16_t id, uint16_t voltage_dac)
 {
 	if (id < 8)
@@ -61,4 +58,13 @@ void set_dac_volt(uint16_t id, uint16_t voltage_dac)
 	{
 		TPC116S8_write(TPC116S8_1, id-8, voltage_dac);
 	}
+}
+
+void TCP116S8_Init(void)
+{
+	for(int i = 0; i<16; i++)
+	{
+		set_dac_volt(i,0x0);
+	}
+	printf("TCP116S8_INIT! \r\n");
 }

@@ -40,6 +40,6 @@
 "./Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.o"
 "./Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_adc.o"
 "./Hardwork/DNA.o"
-"./Hardwork/TPC116S8_config.o"
+"./Hardwork/TPC116S8.o"
 "./Hardwork/wk2124.o"
 "./User/app.o"

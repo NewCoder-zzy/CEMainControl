@@ -527,6 +527,12 @@ void WK2124_Init(void)
 	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_MARK);//串口4 ， 2位停止位，mark校验
 	// WkUartFormatSet(4,WK2XXX_UART_STOPBITS_2,WK2XXX_UART_PARITY_SPACE);//串口4 ， 2位停止位，space校验
 
+    RS485_RX_ENABLE(1);  // 切换成接收模式
+    RS485_RX_ENABLE(2);  // 切换成接收模式
+    RS485_RX_ENABLE(3);  // 切换成接收模式
+    RS485_RX_ENABLE(4);  // 切换成接收模式
+    printf("WK2124 INIT! \r\n");
+
 }
 
 uint8_t WkUartProcess(void)

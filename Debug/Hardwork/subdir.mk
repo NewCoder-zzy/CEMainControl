@@ -6,17 +6,17 @@
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
 ../Hardwork/DNA.c \
-../Hardwork/TPC116S8_config.c \
+../Hardwork/TPC116S8.c \
 ../Hardwork/wk2124.c 
 
 OBJS += \
 ./Hardwork/DNA.o \
-./Hardwork/TPC116S8_config.o \
+./Hardwork/TPC116S8.o \
 ./Hardwork/wk2124.o 
 
 C_DEPS += \
 ./Hardwork/DNA.d \
-./Hardwork/TPC116S8_config.d \
+./Hardwork/TPC116S8.d \
 ./Hardwork/wk2124.d 
 
 
@@ -27,7 +27,7 @@ Hardwork/%.o Hardwork/%.su Hardwork/%.cyclo: ../Hardwork/%.c Hardwork/subdir.mk
 clean: clean-Hardwork
 
 clean-Hardwork:
-	-$(RM) ./Hardwork/DNA.cyclo ./Hardwork/DNA.d ./Hardwork/DNA.o ./Hardwork/DNA.su ./Hardwork/TPC116S8_config.cyclo ./Hardwork/TPC116S8_config.d ./Hardwork/TPC116S8_config.o ./Hardwork/TPC116S8_config.su ./Hardwork/wk2124.cyclo ./Hardwork/wk2124.d ./Hardwork/wk2124.o ./Hardwork/wk2124.su
+	-$(RM) ./Hardwork/DNA.cyclo ./Hardwork/DNA.d ./Hardwork/DNA.o ./Hardwork/DNA.su ./Hardwork/TPC116S8.cyclo ./Hardwork/TPC116S8.d ./Hardwork/TPC116S8.o ./Hardwork/TPC116S8.su ./Hardwork/wk2124.cyclo ./Hardwork/wk2124.d ./Hardwork/wk2124.o ./Hardwork/wk2124.su
 
 .PHONY: clean-Hardwork
 

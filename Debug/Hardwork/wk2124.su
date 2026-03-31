@@ -17,6 +17,6 @@
 ../Hardwork/wk2124.c:427:5:WkUartTxLen	24	static
 ../Hardwork/wk2124.c:451:6:DNA_UART_IRQHandler	24	static
 ../Hardwork/wk2124.c:499:6:WK2124_Init	8	static
-../Hardwork/wk2124.c:532:9:WkUartProcess	280	static
-../Hardwork/wk2124.c:598:6:WK2124_IRQHandler	8	static
-../Hardwork/wk2124.c:607:6:HAL_GPIO_EXTI_Callback	16	static
+../Hardwork/wk2124.c:538:9:WkUartProcess	280	static
+../Hardwork/wk2124.c:604:6:WK2124_IRQHandler	8	static
+../Hardwork/wk2124.c:613:6:HAL_GPIO_EXTI_Callback	16	static

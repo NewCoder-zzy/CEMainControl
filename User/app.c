@@ -14,17 +14,20 @@
 
 
 #include "can.h"
+#include "adc.h"
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "wk2124.h"
-#include "TPC116S8_config.h"
+#include "TPC116S8.h"
 
 
 #define SLEEP_SYNC -1
 #define SLEEPING 0
 #define SLEEP_DONE 1
 
+
+uint32_t temp_adc;
 
 int32_t sleep_1ms(void)
 {
@@ -45,24 +48,7 @@ void app_init(void)
 
 	//CAN_Filter_Config();  //can初始化
 	WK2124_Init(); //WK2124初始化
-	printf("WK2124 INIT! \r\n");
-
-	HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(RS485_DIR2_GPIO_Port, RS485_DIR2_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_SET);
-	HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_SET);
-	// 发送数据
-//	uint8_t test_data[] = "Hello WK2124!\r\n";
-//	WK2124_SendArray(1, test_data, sizeof(test_data) - 1);
-//	WK2124_SendArray(2, test_data, sizeof(test_data) - 1);
-//	WK2124_SendArray(3, test_data, sizeof(test_data) - 1);
-//	WK2124_SendArray(4, test_data, sizeof(test_data) - 1);
-
-	for(int i = 0; i<16; i++)
-	{
-		set_dac_volt(i,0x0);
-	}
-
+	TCP116S8_Init(); //TPC116S8初始化
 
 	for(int i = 0; i<16; i++)
 	{
@@ -103,6 +89,8 @@ void app_run(void)
 		HAL_Delay(1000);
 		WK2124_SendArray(4, test_data, 8);
 		HAL_Delay(1000);
+
+		get_adc_chip(&temp_adc);
 	}
 }
 

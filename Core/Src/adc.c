@@ -21,7 +21,12 @@
 #include "adc.h"
 
 /* USER CODE BEGIN 0 */
-
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+uint16_t adc_source[ADC_DMA_SIZE];
+uint16_t adc_buffer[ADC_DMA_SIZE];
+uint32_t cont;
 /* USER CODE END 0 */
 
 ADC_HandleTypeDef hadc3;
@@ -70,7 +75,7 @@ void MX_ADC3_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN ADC3_Init 2 */
-
+  HAL_ADC_Start_DMA(&hadc3, (uint32_t *)adc_source, ADC_DMA_SIZE);
   /* USER CODE END ADC3_Init 2 */
 
 }
@@ -152,5 +157,42 @@ void HAL_ADC_MspDeInit(ADC_HandleTypeDef* adcHandle)
 }
 
 /* USER CODE BEGIN 1 */
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
+{
+    if(cont>2)
+    {
+        cont = 0;
+        memcpy(adc_buffer, adc_source, sizeof(adc_source));
+    }
+   	else
+    {
+        cont++; 
+    }
+}
 
+static int cmpfunc(const void *a, const void *b)
+{
+    return (*(uint16_t *)a - *(uint16_t *)b);
+}
+static uint16_t average_adcode(uint16_t *p, uint8_t num, uint8_t StartNo, uint8_t AverNum)
+{
+    qsort(p, num, sizeof(*p), cmpfunc);
+    uint32_t RtnAdCode = 0;
+    for (uint8_t k = StartNo; k < (StartNo + AverNum); k++)
+    {
+        RtnAdCode += *(p + k);
+    }
+    RtnAdCode /= AverNum;
+    return (uint16_t)RtnAdCode;
+}
+
+static void update_adc_chip(uint16_t *buffer, uint16_t *result)
+{
+	*result = average_adcode(buffer, ADC_DMA_SIZE, 5, 5);
+}
+
+void get_adc_chip(uint16_t *result)
+{
+	update_adc_chip(adc_buffer, result);
+}
 /* USER CODE END 1 */
