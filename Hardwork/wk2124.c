@@ -31,16 +31,16 @@ void RS485_RX_ENABLE(uint8_t channel)     // 接收模式0
 	switch(channel)
 	{
 		case 1:
-			 HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_RESET); 
+			 HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_RESET);
 			 break;
         case 2:
              HAL_GPIO_WritePin(RS485_DIR2_GPIO_Port, RS485_DIR2_Pin, GPIO_PIN_RESET); 
              break; 
         case 3:
-             HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_RESET); 
+             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_RESET);
              break; 
         case 4:
-             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_RESET); 
+             HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_RESET);
              break; 
         default:
              break;
@@ -52,16 +52,16 @@ void RS485_TX_ENABLE(uint8_t channel)   // 发送模式1
     switch(channel)
 	{
         case 1:
-             HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_SET); 
+             HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_SET);
              break; 
         case 2:
              HAL_GPIO_WritePin(RS485_DIR2_GPIO_Port, RS485_DIR2_Pin, GPIO_PIN_SET); 
              break;
         case 3:
-             HAL_GPIO_WritePin(RS485_DIR3_GPIO_Port, RS485_DIR3_Pin, GPIO_PIN_SET);
+             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_SET);
                 break;      
         case 4:
-             HAL_GPIO_WritePin(RS485_DIR4_GPIO_Port, RS485_DIR4_Pin, GPIO_PIN_SET);
+             HAL_GPIO_WritePin(RS485_DIR1_GPIO_Port, RS485_DIR1_Pin, GPIO_PIN_SET);
                 break;
         default:
                 break;
@@ -367,18 +367,36 @@ unsigned char WkUartFormatSet(uint8_t port,uint8_t stopformat,uint8_t paritytype
  */
 HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 {
-    uint8_t fsr;
-    uint32_t timeout = 0;
+	uint8_t fsr;
+	uint32_t timeout = 0;
 
-    RS485_TX_ENABLE(port);  // 切换成发送模式
-    fsr = WK2124_ReadReg(port, WK2XXX_FSR_REG);
-    printf("PORT%d-fsr = %x\r\n",port,fsr);
+	RS485_TX_ENABLE(port);  // 切换成发送模式
 
+	WK2124_WriteFifo(port, pData, len);
 
-    WK2124_WriteFifo(port, pData, len);
-    
-    RS485_RX_ENABLE(port);  // 切换回接收模式
-    return HAL_OK;
+	// ★★★ 关键：等待FIFO数据全部发送完成 ★★★;
+	while (timeout < 500) // 最多等待500ms
+	{
+		fsr = WK2124_ReadReg(port, WK2XXX_FSR_REG);
+		if (!(fsr & FSR_TDAT_BIT) && !(fsr & FSR_TBUSY_BIT))
+		{
+			break;  // FIFO空且不忙，发送完成
+		}
+		HAL_Delay(1);
+		timeout++;
+	}
+
+	if (timeout >= 500)
+	{
+		RS485_RX_ENABLE(port);  // 切换回接收模式
+		printf("RS485-%d send overtime!",port);
+		return HAL_TIMEOUT;
+	}
+	else
+	{
+		RS485_RX_ENABLE(port);  // 切换回接收模式
+		return HAL_OK;
+	}
 }
 
 /**
@@ -407,40 +425,6 @@ uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen)
 
     return toRead;
 }
-
-
-
-
-// /**
-//  * @brief 获取接收FIFO中的数据个数
-//  */
-// uint16_t WK2124_GetRxCount(uint8_t port)
-// {
-//     uint8_t cnt = WK2124_ReadReg(port, WK2124_RFCNT);
-//     if (cnt == 0) return 256;
-//     return cnt;
-// }
-
-/**
- * @brief 获取发送FIFO中的数据个数
- */
-int WkUartTxLen(uint8_t port)
-{
-	uint8_t fsr,tfcnt;
-	int len = 0;
-	fsr   = WK2124_ReadReg(port,WK2XXX_FSR_REG);
-	tfcnt = WK2124_ReadReg(port,WK2XXX_TFCNT_REG);
-	if(fsr & FSR_TFULL_BIT)
-    { 
-	  len = 0;
-	}
-	else
-	{
-		len = 256-tfcnt;
-	}
-    return len;
-}
-
 
 
 

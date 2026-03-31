@@ -3,9 +3,9 @@
 ../Core/Src/can.c:100:6:HAL_CAN_MspInit	56	static
 ../Core/Src/can.c:161:6:HAL_CAN_MspDeInit	16	static
 ../Core/Src/can.c:210:6:CAN1_Filter_Config	48	static
-../Core/Src/can.c:244:6:CAN2_Filter_Config	48	static
-../Core/Src/can.c:280:6:HAL_CAN_RxFifo0MsgPendingCallback	64	static
-../Core/Src/can.c:320:6:HAL_CAN_RxFifo1MsgPendingCallback	64	static
-../Core/Src/can.c:363:6:CAN_Send_Msg	48	static
-../Core/Src/can.c:393:6:CAN1SendMsg_ACK	32	static
-../Core/Src/can.c:400:6:CAN2SendMsg_ACK	32	static
+../Core/Src/can.c:261:6:CAN2_Filter_Config	48	static
+../Core/Src/can.c:297:6:HAL_CAN_RxFifo0MsgPendingCallback	64	static
+../Core/Src/can.c:337:6:HAL_CAN_RxFifo1MsgPendingCallback	64	static
+../Core/Src/can.c:380:6:CAN_Send_Msg	48	static
+../Core/Src/can.c:410:6:CAN1SendMsg_ACK	32	static
+../Core/Src/can.c:417:6:CAN2SendMsg_ACK	32	static

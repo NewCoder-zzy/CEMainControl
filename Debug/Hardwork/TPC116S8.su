@@ -1,6 +1,6 @@
 ../Hardwork/TPC116S8.c:13:13:TPC116S8_cs0_control	16	static
 ../Hardwork/TPC116S8.c:17:13:TPC116S8_cs1_control	16	static
-../Hardwork/TPC116S8.c:36:13:TPC116S8_write_register	16	static
-../Hardwork/TPC116S8.c:43:13:TPC116S8_write	32	static
-../Hardwork/TPC116S8.c:54:6:set_dac_volt	16	static
-../Hardwork/TPC116S8.c:66:6:TCP116S8_Init	16	static
+../Hardwork/TPC116S8.c:34:13:TPC116S8_write_register	16	static
+../Hardwork/TPC116S8.c:41:13:TPC116S8_write	32	static
+../Hardwork/TPC116S8.c:51:6:set_dac_volt	16	static
+../Hardwork/TPC116S8.c:63:6:TCP116S8_Init	16	static

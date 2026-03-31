@@ -222,12 +222,29 @@ void CAN1_Filter_Config(void)
     sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;   //用FIFO0接收
     sFilterConfig.FilterActivation = ENABLE;          
     sFilterConfig.SlaveStartFilterBank = 0;
-    
     //过滤器配置
     if (HAL_CAN_ConfigFilter(&hcan1, &sFilterConfig) != HAL_OK)
     {
     	Error_Handler();
     }
+
+    /*配置CAN过滤器*/
+    sFilterConfig.FilterBank = 1;                     
+    sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
+    sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
+    sFilterConfig.FilterIdHigh = (((uint32_t)CAN1_ID_M2<<3)&0xFFFF0000)>>16;
+    sFilterConfig.FilterIdLow = (((uint32_t)CAN1_ID_M2<<3)|CAN_ID_EXT)&0xFFFF;
+    sFilterConfig.FilterMaskIdHigh = 0x0000;          
+    sFilterConfig.FilterMaskIdLow = 0x07F8;
+    sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;   //用FIFO0接收
+    sFilterConfig.FilterActivation = ENABLE;          
+    sFilterConfig.SlaveStartFilterBank = 0;
+    //过滤器配置
+    if (HAL_CAN_ConfigFilter(&hcan1, &sFilterConfig) != HAL_OK)
+    {
+    	Error_Handler();
+    }
+
 
     //启动CAN外围设备
     if (HAL_CAN_Start(&hcan1) != HAL_OK)

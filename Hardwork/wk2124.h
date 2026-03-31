@@ -34,8 +34,8 @@
 #define 	WK2XXX_FCR_REG      (0X06)  /* FIFO control */
 #define 	WK2XXX_SIER_REG     (0X07)  /* Interrupt enable */
 #define 	WK2XXX_SIFR_REG     (0X08)
-#define 	WK2XXX_TFCNT_REG    (0X09)  /* RX FIFO cnt */
-#define 	WK2XXX_RFCNT_REG    (0X0A)  /* RX FIFO level */
+#define 	WK2XXX_TFCNT_REG    (0X09)  /* TX FIFO cnt */
+#define 	WK2XXX_RFCNT_REG    (0X0A)  /* RX FIFO cnt */
 #define 	WK2XXX_FSR_REG      (0X0B)
 #define 	WK2XXX_LSR_REG      (0X0C)
 #define 	WK2XXX_FDAT_REG     (0X0D)

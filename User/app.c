@@ -46,14 +46,21 @@ int32_t sleep_1ms(void)
 void app_init(void)
 {
 
-	//CAN_Filter_Config();  //can初始化
-	WK2124_Init(); //WK2124初始化
-	TCP116S8_Init(); //TPC116S8初始化
+	CAN1_Filter_Config();  //can1初始化
+	CAN2_Filter_Config();  //can1初始化
+	WK2124_Init();         //WK2124初始化
+	TCP116S8_Init();       //TPC116S8初始化
 
 	for(int i = 0; i<16; i++)
 	{
 		set_dac_volt(i,0x3FFF);
 	}
+
+	uint8_t test_data[8] = {0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08};
+	WK2124_SendArray(1, test_data, 8);
+	WK2124_SendArray(2, test_data, 8);
+	WK2124_SendArray(3, test_data, 8);
+	WK2124_SendArray(4, test_data, 8);
 
 }
 void app_run(void)
@@ -68,27 +75,6 @@ void app_run(void)
 		{
 			Can2CmdProcess(0,CAN2_RxBufferIndex[pCan2MsgInedx->execute_index]->command);
 		}
-
-
-
-		uint8_t test_data[8];
-		test_data[0] = 0x55;
-		test_data[1] = 0xaa;
-		test_data[2] = 0x55;
-		test_data[3] = 0xaa;
-		test_data[4] = 0x55;
-		test_data[5] = 0xaa;
-		test_data[6] = 0x55;
-		test_data[7] = 0xaa;
-
-		WK2124_SendArray(1, test_data, 8);
-		HAL_Delay(1000);
-		WK2124_SendArray(2, test_data, 8);
-		HAL_Delay(1000);
-		WK2124_SendArray(3, test_data, 8);
-		HAL_Delay(1000);
-		WK2124_SendArray(4, test_data, 8);
-		HAL_Delay(1000);
 
 		get_adc_chip(&temp_adc);
 	}
