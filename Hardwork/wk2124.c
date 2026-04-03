@@ -3,7 +3,7 @@
 #include "main.h"
 #include "DNA.h"
 #include "spi.h"
-
+#include "stm32f4xx_it.h"
 
 //---------------------------------------------------------------------------
 // WK2124 SPI
@@ -18,7 +18,7 @@ WK2124_Port_TypeDef wk2124_ports[4] = {
     {.port = 1}, {.port = 2}, {.port = 3}, {.port = 4}
 };
 
-void Wk2124RstInit(void)  //硬件初始化
+static void Wk2124RstInit(void)  //硬件初始化
 {
     HAL_GPIO_WritePin(WK2124_RST_GPIO_Port, WK2124_RST_Pin, RESET);
     HAL_Delay(10);
@@ -137,46 +137,6 @@ static void WK2124_ReadFifo(uint8_t port, uint8_t *pData, uint16_t len)
         pData[i] = WK2124_SPI_ReadWriteByte(0xFF);//写入任意数据以读数据
     }
     WK2124_cs_control(DISABLE);
-}
-/**************************WK_RxChars*******************************************/
-//函数功能:读取子串口fifo中的数据
-// port:端口号
-// recbuf:接收到的数据
-// 返回值：接收数据的长度
-/**************************WK_RxChars********************************************/
-int WkUartRxChars(uint8_t port,uint8_t *recbuf)
-{
-	uint8_t  fsr=0,rfcnt=0,rfcnt2=0,sifr=0;
-    int len = 0;
-
-	sifr= WK2124_ReadReg(port,WK2XXX_SIFR_REG);
-	if((sifr&SIFR_RFTRIG_INT_BIT)||(sifr&SIFR_RXOVT_INT_BIT))//有接收中断和接收超时中断
-	{ 
-		fsr  = WK2124_ReadReg(port,WK2XXX_FSR_REG);
-		if (fsr & FSR_RDAT_BIT)  //有数据
-        {
-            rfcnt = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
-            if(rfcnt == 0)
-            {
-                rfcnt=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
-            }
-            rfcnt2 = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
-            if(rfcnt2==0)
-            {
-                rfcnt2=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
-            }
-            /*判断fifo中数据个数*/
-            rfcnt = (rfcnt2 >= rfcnt)?rfcnt:rfcnt2;
-            len=(rfcnt==0)?256:rfcnt;	
-            WK2124_ReadFifo(port,recbuf,len);
-            return len;
-		}
-        else
-        {
-			return len;
-		}
-	}
-	return len;
 }
 
 /*******WkInit*******************************************/
@@ -385,7 +345,6 @@ HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 		HAL_Delay(1);
 		timeout++;
 	}
-
 	if (timeout >= 500)
 	{
 		RS485_RX_ENABLE(port);  // 切换回接收模式
@@ -394,6 +353,7 @@ HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 	}
 	else
 	{
+
 		RS485_RX_ENABLE(port);  // 切换回接收模式
 		return HAL_OK;
 	}
@@ -401,32 +361,44 @@ HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len)
 
 /**
  * @brief 接收数据
- * @return 实际接收到的字节数
+ * port:端口号
+ * pBuffer:接收到的数据
+ * @return 接收数据的长度
  */
-uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen)
+int WK2124_ReceiveArray(uint8_t port,uint8_t *pBuffer)
 {
-    uint8_t fsr;
-    uint16_t rfcnt;
-    uint16_t toRead;
+	uint8_t  fsr=0,rfcnt=0,rfcnt2=0,sifr=0;
+    int len = 0;
 
-    fsr = WK2124_ReadReg(port, WK2XXX_FSR_REG);
-
-    if (!(fsr & FSR_RDAT_BIT)) {
-        return 0;  // 没有数据
-    }
-
-    rfcnt = WK2124_ReadReg(port, WK2XXX_RFCNT_REG);
-    if (rfcnt == 0) {
-        rfcnt = 256;  // 0表示256字节
-    }
-
-    toRead = (rfcnt < maxLen) ? rfcnt : maxLen;
-    WK2124_ReadFifo(port, pBuffer, toRead);
-
-    return toRead;
+	sifr= WK2124_ReadReg(port,WK2XXX_SIFR_REG);
+	if((sifr&SIFR_RFTRIG_INT_BIT)||(sifr&SIFR_RXOVT_INT_BIT))//有接收中断和接收超时中断
+	{
+		fsr  = WK2124_ReadReg(port,WK2XXX_FSR_REG);
+		if (fsr & FSR_RDAT_BIT)  //有数据
+        {
+            rfcnt = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            if(rfcnt == 0)
+            {
+                rfcnt=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            }
+            rfcnt2 = WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            if(rfcnt2==0)
+            {
+                rfcnt2=WK2124_ReadReg(port,WK2XXX_RFCNT_REG);
+            }
+            /*判断fifo中数据个数*/
+            rfcnt = (rfcnt2 >= rfcnt)?rfcnt:rfcnt2;
+            len=(rfcnt==0)?256:rfcnt;
+            WK2124_ReadFifo(port,pBuffer,len);
+            return len;
+		}
+        else
+        {
+			return len;
+		}
+	}
+	return len;
 }
-
-
 
 static uint8_t receiving = 0;  // 是否在接收帧中
 static uint8_t frame_buffer[256];  // 完整帧缓冲区
@@ -528,13 +500,13 @@ uint8_t WkUartProcess(void)
 			//判断子串口1是否有中断
 			if(gifr&GIFR_UT1INT_BIT){ /*数据处理*/
 					/*数据接收*/
-					 rxlen=WkUartRxChars(1,rxbuf);//一次接收的数据不会超过256Byte
+					 rxlen = WK2124_ReceiveArray(1,rxbuf);//一次接收的数据不会超过256Byte
 					/*数据发送*/
 					//把接收的数据发送出去
 					 if(rxlen>0)
 					 {
-							WK2124_ReadFifo(1,rxbuf,rxlen);
-							DNA_UART_IRQHandler(1);  // 将接收到的数据存入端口缓冲区或进行其他处理
+							WK2124_SendArray(1,rxbuf,rxlen);
+							//DNA_UART_IRQHandler(1);  // 将接收到的数据存入端口缓冲区或进行其他处理
 					 }
 				 
 			 }
@@ -542,35 +514,35 @@ uint8_t WkUartProcess(void)
 			//判断子串口2是否有中断
 			if(gifr&GIFR_UT2INT_BIT){
 				/*数据接收*/
-						rxlen=WkUartRxChars(2,rxbuf);//一次接收的数据不会超过256Byte
+						rxlen = WK2124_ReceiveArray(2,rxbuf);//一次接收的数据不会超过256Byte
 						/*数据发送*/
 						//把接收的数据发送出去
 						if(rxlen>0){
-						  WK2124_ReadFifo(2,rxbuf,rxlen);
-						  DNA_UART_IRQHandler(2);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						  WK2124_SendArray(2,rxbuf,rxlen);
+						  //DNA_UART_IRQHandler(2);  // 将接收到的数据存入端口缓冲区或进行其他处理
 						}
 			
 			 }
 			//判断子串口3是否有中断
 			if(gifr&GIFR_UT3INT_BIT){
 				    /*数据接收*/
-						rxlen=WkUartRxChars(3,rxbuf);//一次接收的数据不会超过256Byte
+						rxlen = WK2124_ReceiveArray(3,rxbuf);//一次接收的数据不会超过256Byte
 						/*数据发送*/
 						//把接收的数据发送出去
 				    if(rxlen>0){
-						  WK2124_ReadFifo(3,rxbuf,rxlen);
-						  DNA_UART_IRQHandler(3);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						  WK2124_SendArray(3,rxbuf,rxlen);
+						  //DNA_UART_IRQHandler(3);  // 将接收到的数据存入端口缓冲区或进行其他处理
 						}
 			}
 			//判断子串口4是否有中断
 			if(gifr&GIFR_UT4INT_BIT){
 				    /*数据接收*/
-						rxlen=WkUartRxChars(4,rxbuf);//一次接收的数据不会超过256Byte
+						rxlen = WK2124_ReceiveArray(4,rxbuf);//一次接收的数据不会超过256Byte
 						/*数据发送*/
 						//把接收的数据发送出去
 				    if(rxlen>0){
-						  WK2124_ReadFifo(4,rxbuf,rxlen);
-						  DNA_UART_IRQHandler(4);  // 将接收到的数据存入端口缓冲区或进行其他处理
+						  WK2124_SendArray(4,rxbuf,rxlen);
+						  //DNA_UART_IRQHandler(4);  // 将接收到的数据存入端口缓冲区或进行其他处理
 						}
 			}
 			
@@ -582,22 +554,15 @@ uint8_t WkUartProcess(void)
 
 uint8_t rx_buffer[4][WK2124_BuffMaxLen];
 
-/**
- * @brief 中断处理函数 (在外部中断回调中调用)
- */
-void WK2124_IRQHandler(void)
-{
-
-	WkUartProcess();
-}
 
 /**
  * @brief 外部中断回调函数 (在stm32f4xx_it.c中调用)
  */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-    if (GPIO_Pin == WK2124_IRQ_Pin) {
-        WK2124_IRQHandler();
+    if (GPIO_Pin == WK2124_IRQ_Pin) 
+    {
+    	RS485Flag = 1;
     }
 }
 

@@ -20,7 +20,7 @@ static void DNA_ClearRxBuffer(uint8_t wk_port)
     uint8_t temp[256];
     while(WK2124_GetRxCount(wk_port) > 0) 
     {
-        WK2124_ReceiveArray(wk_port, temp, sizeof(temp));
+        //WK2124_ReceiveArray(wk_port, temp, sizeof(temp));
     }
 }
 

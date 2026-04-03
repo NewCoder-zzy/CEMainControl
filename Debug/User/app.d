@@ -41,7 +41,8 @@ User/app.o: ../User/app.c ../User/app.h ../Core/Inc/main.h \
  ../Core/Inc/usart.h \
  D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/wk2124.h \
  D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
- D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h
+ D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
+ ../Core/Inc/stm32f4xx_it.h
 ../User/app.h:
 ../Core/Inc/main.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
@@ -90,3 +91,4 @@ D:/HaerthWork/project/CEMainControl/CEMainControl/CANCMD/CANCmd.h:
 D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/wk2124.h:
 D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
 D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
+../Core/Inc/stm32f4xx_it.h:

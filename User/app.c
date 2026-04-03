@@ -11,16 +11,13 @@
 #include "main.h"
 #include "can.h"
 #include "CANCmd.h"
-
-
-#include "can.h"
 #include "adc.h"
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
 #include "wk2124.h"
 #include "TPC116S8.h"
-
+#include "stm32f4xx_it.h"
 
 #define SLEEP_SYNC -1
 #define SLEEPING 0
@@ -77,6 +74,54 @@ void app_run(void)
 		}
 
 		get_adc_chip(&temp_adc);
+
+		if(RS485Flag == 1)
+		{
+			RS485Flag = 0;
+			HAL_Delay(1000);
+			if (WkUartProcess())
+			{
+				printf("WKUartProcess error\r\n");
+			}
+			else
+			{
+				printf("WKUartProcess success\r\n");
+			}
+			//printf("WKUartProcess2\r\n");
+		}
+		uint8_t dummy[8] = {0};
+		dummy[0] = 5;
+		dummy[1] = 0;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 6;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 7;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 0;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 1;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M2, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 2;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M2, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 3;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M2, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		dummy[0] = 4;
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M1, 0x04, 2, dummy);
+		CAN_Send_Msg(&hcan1, CAN1_ID_CT, CAN1_ID_M2, 0x04, 2, dummy);
+		HAL_Delay(10000);
+		//CAN_Send_Msg(&hcan1,CAN1_ID_CT,CAN1_ID_M1,0x01,0,NULL);
+
+
 	}
 }
 

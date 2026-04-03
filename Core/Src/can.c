@@ -215,8 +215,8 @@ void CAN1_Filter_Config(void)
     sFilterConfig.FilterBank = 0;                     
     sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
     sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
-    sFilterConfig.FilterIdHigh = (((uint32_t)CAN1_ID_M1<<3)&0xFFFF0000)>>16;
-    sFilterConfig.FilterIdLow = (((uint32_t)CAN1_ID_M1<<3)|CAN_ID_EXT)&0xFFFF;
+    sFilterConfig.FilterIdHigh = (((uint32_t)CAN1_ID_CT<<3)&0xFFFF0000)>>16;
+    sFilterConfig.FilterIdLow = (((uint32_t)CAN1_ID_CT<<3)|CAN_ID_EXT)&0xFFFF;
     sFilterConfig.FilterMaskIdHigh = 0x0000;          
     sFilterConfig.FilterMaskIdLow = 0x07F8;
     sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;   //用FIFO0接收
@@ -232,8 +232,8 @@ void CAN1_Filter_Config(void)
     sFilterConfig.FilterBank = 1;                     
     sFilterConfig.FilterMode = CAN_FILTERMODE_IDMASK;
     sFilterConfig.FilterScale = CAN_FILTERSCALE_32BIT;
-    sFilterConfig.FilterIdHigh = (((uint32_t)CAN1_ID_M2<<3)&0xFFFF0000)>>16;
-    sFilterConfig.FilterIdLow = (((uint32_t)CAN1_ID_M2<<3)|CAN_ID_EXT)&0xFFFF;
+    sFilterConfig.FilterIdHigh = (((uint32_t)CAN2_ID_CT<<3)&0xFFFF0000)>>16;
+    sFilterConfig.FilterIdLow = (((uint32_t)CAN2_ID_CT<<3)|CAN_ID_EXT)&0xFFFF;
     sFilterConfig.FilterMaskIdHigh = 0x0000;          
     sFilterConfig.FilterMaskIdLow = 0x07F8;
     sFilterConfig.FilterFIFOAssignment = CAN_RX_FIFO0;   //用FIFO0接收
@@ -397,7 +397,7 @@ void CAN_Send_Msg(CAN_HandleTypeDef *hcan,uint8_t local_id,uint8_t target_id,uin
 	TxMessage.IDE = CAN_ID_EXT;           //扩展模式
 	TxMessage.DLC = datalen;              //设置数据长度
 
-	if (HAL_CAN_AddTxMessage(&hcan, &TxMessage,buf, &TxMailbox) != HAL_OK)
+	if (HAL_CAN_AddTxMessage(hcan, &TxMessage,buf, &TxMailbox) != HAL_OK)
 	{
         Error_Handler();
     }
@@ -419,6 +419,6 @@ void CAN2SendMsg_ACK(uint8_t id,uint8_t data)
 	uint8_t l_send_buffer[8];
 
 	l_send_buffer[0] = data;
-	CAN_Send_Msg(&hcan2,CAN2_ID_CT,id,0x05,1,l_send_buffer);
+	CAN_Send_Msg(&hcan1,CAN2_ID_CT,id,0x05,1,l_send_buffer);
 }
 /* USER CODE END 1 */

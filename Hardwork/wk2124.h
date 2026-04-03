@@ -194,12 +194,11 @@ void WK2124_Init(void);
 void WK2124_Port_Init(uint8_t port, uint32_t baudrate, uint8_t databits, uint8_t stopbits, uint8_t parity);
 
 HAL_StatusTypeDef WK2124_SendArray(uint8_t port, uint8_t *pData, uint16_t len);
-uint16_t WK2124_ReceiveArray(uint8_t port, uint8_t *pBuffer, uint16_t maxLen);
+int WK2124_ReceiveArray(uint8_t port,uint8_t *pBuffer);
 
-uint8_t WK2124_GetIRQStatus(void);
-uint8_t WK2124_GetFIFOStatus(uint8_t port);
-uint16_t WK2124_GetRxCount(uint8_t port);
-uint16_t WK2124_GetTxCount(uint8_t port);
+uint8_t WkUartProcess(void);
+
+
 
 #endif
 

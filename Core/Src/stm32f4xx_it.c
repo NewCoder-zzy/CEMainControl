@@ -62,7 +62,7 @@ extern DMA_HandleTypeDef hdma_i2c3_rx;
 extern DMA_HandleTypeDef hdma_i2c3_tx;
 extern UART_HandleTypeDef huart6;
 /* USER CODE BEGIN EV */
-
+uint32_t RS485Flag = 0;
 /* USER CODE END EV */
 
 /******************************************************************************/

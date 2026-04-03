@@ -49,7 +49,6 @@
 
 PUTCHAR_PROTOTYPE
 {
-    /* 重要：将 &huart1 换成你在 CubeMX 中实际使用的串口号，例如 &huart3 */
     HAL_UART_Transmit(&huart6, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
     return ch;
 }
