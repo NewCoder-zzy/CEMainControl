@@ -63,5 +63,7 @@ int DNA_SetMode(uint8_t wk_port,uint8_t addr, uint8_t remote);
 int DNA_SetGiven(uint8_t wk_port,uint8_t addr, uint16_t hv, uint16_t current);
 int DNA_ReadGiven(uint8_t wk_port,uint8_t addr, uint16_t *hv, uint16_t *current);
 
+void DNA_Test(uint8_t wk_port);
+
 #endif
 

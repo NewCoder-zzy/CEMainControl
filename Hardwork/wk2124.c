@@ -14,7 +14,7 @@
 #define WK2124_CMD_RD_FIFO      0xC0    // 读FIFO
 
 
-WK2124_Port_TypeDef wk2124_ports[4] = {
+WK2124_Port_TypeDef wk2124_port[4] = {
     {.port = 1}, {.port = 2}, {.port = 3}, {.port = 4}
 };
 
@@ -118,8 +118,10 @@ static void WK2124_WriteFifo(uint8_t port, uint8_t *pData, uint16_t len)
 
     WK2124_cs_control(ENABLE);
     WK2124_SPI_ReadWriteByte(cmd);
-    for (uint16_t i = 0; i < len; i++) {
+    for (uint16_t i = 0; i < len; i++) 
+    {
         WK2124_SPI_ReadWriteByte(pData[i]);
+        printf("Sent data[%d] = %x\r\n", i, pData[i]);
     }
     WK2124_cs_control(DISABLE);
 }
@@ -240,9 +242,9 @@ void WK2124_SetBaudRate(uint8_t port, uint32_t baudrate)
     uint8_t baud0 = WK2124_ReadReg(port, WK2XXX_BAUD0_REG);
     uint8_t baud1 = WK2124_ReadReg(port, WK2XXX_BAUD1_REG);
     uint8_t pres = WK2124_ReadReg(port, WK2XXX_PRES_REG);
-    printf("baud0 = %d\r\n",baud0);
-    printf("baud1 = %d\r\n",baud1);
-    printf("pres = %d\r\n",pres);
+    //printf("baud0 = %d\r\n",baud0);
+    //printf("baud1 = %d\r\n",baud1);
+    //printf("pres = %d\r\n",pres);
 
     //切回第0页
     WK2124_WriteReg(port, WK2XXX_SPAGE_REG , 0x00);  //切回第0页
@@ -400,54 +402,6 @@ int WK2124_ReceiveArray(uint8_t port,uint8_t *pBuffer)
 	return len;
 }
 
-static uint8_t receiving = 0;  // 是否在接收帧中
-static uint8_t frame_buffer[256];  // 完整帧缓冲区
-static uint16_t frame_len = 0;     // 当前帧长度
-
-void DNA_UART_IRQHandler(WK2124_Port_TypeDef *Pport)
-{ 
-    // 逐字节处理
-    for(int i = 0; i < Pport->rx_count; i++) 
-    {
-        uint8_t data = Pport->rx_buffer[i];
-
-        if(data == STX) 
-        {
-            receiving = 1;
-            frame_len = 0;
-            frame_buffer[frame_len++] = data;
-        }
-        else if(receiving) 
-        {
-            // 继续接收当前帧
-            if(frame_len < sizeof(frame_buffer)) 
-            {
-                frame_buffer[frame_len++] = data;
-                
-                if(data == ETX) 
-                {
-                    // 收到完整一帧！
-                    receiving = 0;
-                    
-                    // 处理完整帧
-                    //ProcessCompleteFrame(frame_buffer, frame_len);
-                    
-                    // 通知上层任务
-                    rx_complete = 1;
-                }
-            } 
-            else 
-            {
-                receiving = 0;
-                frame_len = 0;
-            }
-        }
-        else
-        {
-            return;  // 未收到帧头，忽略数据
-        }
-    }
-}
 
 /**
  * @brief 初始化 WK2124 芯片
@@ -493,66 +447,54 @@ void WK2124_Init(void)
 
 uint8_t WkUartProcess(void)
 { 
-	int rxlen=0;
-	uint8_t gifr,rxbuf[260];
+	uint8_t gifr;
 	gifr= WK2124_ReadReg(WK2XXX_G_PORT, WK2XXX_GIFR_REG);
 	do{
 			//判断子串口1是否有中断
-			if(gifr&GIFR_UT1INT_BIT){ /*数据处理*/
-					/*数据接收*/
-					 rxlen = WK2124_ReceiveArray(1,rxbuf);//一次接收的数据不会超过256Byte
-					/*数据发送*/
-					//把接收的数据发送出去
-					 if(rxlen>0)
-					 {
-							WK2124_SendArray(1,rxbuf,rxlen);
-							//DNA_UART_IRQHandler(1);  // 将接收到的数据存入端口缓冲区或进行其他处理
-					 }
-				 
-			 }
-			
-			//判断子串口2是否有中断
-			if(gifr&GIFR_UT2INT_BIT){
-				/*数据接收*/
-						rxlen = WK2124_ReceiveArray(2,rxbuf);//一次接收的数据不会超过256Byte
-						/*数据发送*/
-						//把接收的数据发送出去
-						if(rxlen>0){
-						  WK2124_SendArray(2,rxbuf,rxlen);
-						  //DNA_UART_IRQHandler(2);  // 将接收到的数据存入端口缓冲区或进行其他处理
-						}
-			
-			 }
-			//判断子串口3是否有中断
-			if(gifr&GIFR_UT3INT_BIT){
-				    /*数据接收*/
-						rxlen = WK2124_ReceiveArray(3,rxbuf);//一次接收的数据不会超过256Byte
-						/*数据发送*/
-						//把接收的数据发送出去
-				    if(rxlen>0){
-						  WK2124_SendArray(3,rxbuf,rxlen);
-						  //DNA_UART_IRQHandler(3);  // 将接收到的数据存入端口缓冲区或进行其他处理
-						}
+			if(gifr&GIFR_UT1INT_BIT)
+            {
+                wk2124_port[0].rx_len = WK2124_ReceiveArray(1,wk2124_port[0].rx_buffer);//一次接收的数据不会超过256Byte
+                if(wk2124_port[0].rx_len > 0)
+                {
+                    //WK2124_SendArray(1S,wk2124_port[0].rx_buffer,wk2124_port[0].rx_len);  //把接收的数据发送出去
+                }
 			}
-			//判断子串口4是否有中断
-			if(gifr&GIFR_UT4INT_BIT){
-				    /*数据接收*/
-						rxlen = WK2124_ReceiveArray(4,rxbuf);//一次接收的数据不会超过256Byte
-						/*数据发送*/
-						//把接收的数据发送出去
-				    if(rxlen>0){
-						  WK2124_SendArray(4,rxbuf,rxlen);
-						  //DNA_UART_IRQHandler(4);  // 将接收到的数据存入端口缓冲区或进行其他处理
-						}
+
+    		//判断子串口2是否有中断
+			if(gifr&GIFR_UT2INT_BIT)
+            {
+                wk2124_port[1].rx_len = WK2124_ReceiveArray(2,wk2124_port[1].rx_buffer);//一次接收的数据不会超过256Byte
+                if(wk2124_port[1].rx_len > 0)
+                {
+                    //WK2124_SendArray(2,wk2124_port[1].rx_buffer,wk2124_port[1].rx_len);  //把接收的数据发送出去
+                }	 
 			}
-			
+
+            //判断子串口3是否有中断
+			if(gifr&GIFR_UT3INT_BIT)
+            {
+                wk2124_port[2].rx_len = WK2124_ReceiveArray(3,wk2124_port[2].rx_buffer);//一次接收的数据不会超过256Byte
+                if(wk2124_port[2].rx_len > 0)
+                {
+                    //WK2124_SendArray(3,wk2124_port[2].rx_buffer,wk2124_port[2].rx_len);  //把接收的数据发送出去
+                }	 
+			}
+             
+            //判断子串口4是否有中断
+			if(gifr&GIFR_UT4INT_BIT)
+            {
+                wk2124_port[3].rx_len = WK2124_ReceiveArray(4,wk2124_port[3].rx_buffer);//一次接收的数据不会超过256Byte
+                if(wk2124_port[3].rx_len > 0)
+                {
+                    //WK2124_SendArray(4,wk2124_port[3].rx_buffer,wk2124_port[3].rx_len);  //把接收的数据发送出去
+                }	 
+			}
+
 		  gifr= WK2124_ReadReg(WK2XXX_G_PORT, WK2XXX_GIFR_REG);
 	}while(gifr&0x0f);
 	
 	return gifr;
 }
-
-uint8_t rx_buffer[4][WK2124_BuffMaxLen];
 
 
 /**
@@ -562,7 +504,6 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
     if (GPIO_Pin == WK2124_IRQ_Pin) 
     {
-    	RS485Flag = 1;
+    	rx_complete = 1;
     }
 }
-

@@ -1,27 +1,18 @@
 #include "DNA.h"
 #include "usart.h"
 #include "wk2124.h"
+#include <stdlib.h>
+#include <string.h>
 
-
-
-extern uint16_t rx_len = 0;
-extern uint8_t rx_complete = 0;
-
+uint8_t rx_complete = 0;
 
 /**
  * @brief 清空接收缓冲区 (新增函数)是否需要
  */
 static void DNA_ClearRxBuffer(uint8_t wk_port)
 {
-    rx_len = 0;
     rx_complete = 0;
-    
-    // 从WK2124 FIFO中读取所有剩余数据并丢弃
-    uint8_t temp[256];
-    while(WK2124_GetRxCount(wk_port) > 0) 
-    {
-        //WK2124_ReceiveArray(wk_port, temp, sizeof(temp));
-    }
+    wk2124_port[wk_port-1].rx_len = 0;
 }
 
 /**
@@ -57,7 +48,7 @@ static uint8_t DNA_CalculateChecksum(const char* data)
  */
 static uint16_t DNA_BuildCommand(uint8_t addr, const char* cmd, const char* args, uint8_t* buffer)
 {
-    char data_part[64];
+    char data_part[64] = {0};
     uint16_t idx = 0;
     
     // 构建ASCII数据部分: "ADDR,CMD,ARG,"
@@ -75,8 +66,8 @@ static uint16_t DNA_BuildCommand(uint8_t addr, const char* cmd, const char* args
     for(int i = 0; data_part[i]; i++) {
         buffer[idx++] = data_part[i];
     }
-    sprintf((char*)&buffer[idx], "%02X", checksum);
-    idx += 2;
+    //sprintf((char*)&buffer[idx], "%02X", checksum);
+    buffer[idx++] = checksum;  // 只占1字节
     buffer[idx++] = ETX;
     
     return idx;
@@ -100,44 +91,62 @@ static int DNA_ParseResponse(uint8_t* response, uint16_t len,
     
     // 提取地址
     char addr_str[3] = {response[1], response[2], 0};
-    uint8_t addr = (uint8_t)strtol(addr_str, NULL, 16);
-    if(out_addr) *out_addr = addr;
+    uint8_t addr = (uint8_t)strtol(addr_str, NULL, 16);  	//将一个字符串解析为十六进制数，并将其转换为 uint8_t 类型
+    if(out_addr) *out_addr = addr;                       	//如果指针 out_addr 不为空，就把 addr 的值存到它指向的那个地址里去。
     
     // 提取命令
-    if(response[4] == ',' && out_cmd) {
-        out_cmd[0] = response[5];
-        out_cmd[1] = response[6];
+    if(response[3] == ',' && out_cmd) 
+    {
+        out_cmd[0] = response[4];
+        out_cmd[1] = response[5];
         out_cmd[2] = 0;
     }
     
-    // 提取校验和
-    char csum_str[3] = {response[len-3], response[len-2], 0};
-    uint8_t recv_csum = (uint8_t)strtol(csum_str, NULL, 16);
-    
-    // 重新计算校验和
+    // 提取数据   uint8转char
     char data_part[64];
-    uint16_t data_len = len - 4;  // 减去STX、校验和(2字节)、ETX
-    for(uint16_t i = 0; i < data_len; i++) {
+    uint16_t data_len = len - 3;  // 减去STX、校验和(1字节)、ETX
+    for(uint16_t i = 0; i < data_len; i++)
+    {
         data_part[i] = response[i+1];  // 跳过STX
     }
     data_part[data_len] = 0;
     
+    //提取校验和
+    uint8_t recv_csum = response[len-2];
+    // 重新计算校验和
     uint8_t calc_csum = DNA_CalculateChecksum(data_part);
     
-    if(calc_csum != recv_csum) {
+    if(calc_csum != recv_csum)
+    {
+    	printf("%x = %x\r\n",calc_csum,recv_csum);
         return DNA_ERR_CSUM;
     }
     
     // 提取数据部分(去掉末尾的逗号)
-    if(out_data) {
-        // 从第8个字符开始(跳过"ADDR,CMD,")
+    if(out_data) 
+    {
+        // 提取协议中的 ARG1 字段（第三个字段）
         uint16_t start = 0;
-        for(uint16_t i = 0; i < data_len; i++) {
-            if(data_part[i] == ',' && start == 0) start = i+1;
-            else if(data_part[i] == ',' && start > 0) {
-                strncpy(out_data, data_part + start, i - start);
-                out_data[i - start] = 0;
-                break;
+        int comma_count = 0;  // 增加逗号计数
+
+        for(uint16_t i = 0; i < data_len; i++) 
+        {
+            if(data_part[i] == ',')
+            {
+                comma_count++;  // 每遇到一个逗号 +1
+
+                if(comma_count == 2)
+                {
+                    // 第2个逗号 → 记录开始位置
+                    start = i + 1;
+                }
+                else if(comma_count == 3)
+                {
+                    // 第3个逗号 → 拷贝中间内容
+                    strncpy(out_data, data_part + start, i - start);
+                    out_data[i - start] = '\0';
+                    break;
+                }
             }
         }
     }
@@ -150,7 +159,10 @@ static int DNA_ParseResponse(uint8_t* response, uint16_t len,
  */
 void DNA_Init()
 {
-    rx_len = 0;
+    wk2124_port[0].rx_len = 0;
+    wk2124_port[1].rx_len = 0;
+    wk2124_port[2].rx_len = 0;
+    wk2124_port[3].rx_len = 0;
     rx_complete = 0;
 }
 
@@ -171,7 +183,8 @@ int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* 
     uint16_t rx_index = 0;
     uint32_t tick_start;
     
-    if(addr < 0x01 || addr > 0x7F) {
+    if(addr < 0x01 || addr > 0x7F) 
+    {
         return DNA_ERR_ADDR;
     }
     
@@ -189,24 +202,35 @@ int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* 
     tick_start = HAL_GetTick();
     rx_index = 0;
     
-    while(HAL_GetTick() - tick_start < CMD_TIMEOUT) {
-        if(rx_complete) {
+    while(HAL_GetTick() - tick_start < CMD_TIMEOUT) 
+    {
+        if(rx_complete) 
+        {
             rx_complete = 0;
+            if (WkUartProcess()){
+                printf("WKUartProcess error\r\n");}
+            else{
+                printf("WKUartProcess success\r\n");}
             
             // 复制接收到的数据
-            for(uint16_t i = 0; i < rx_len && i < sizeof(rx_data); i++) {
-                rx_data[i] = rx_buffer[wk_port-1][i];
+            for(uint16_t i = 0; i < wk2124_port[wk_port-1].rx_len && i < sizeof(rx_data); i++) 
+            {
+                rx_data[i] = wk2124_port[wk_port-1].rx_buffer[i];
+                printf("rx data[%d] = %x\r\n ", i,rx_data[i]);
             }
             
             // 解析响应
             uint8_t resp_addr;
             char resp_cmd[4];
             char resp_data[32];
-            int ret = DNA_ParseResponse(rx_data, rx_len, &resp_addr, resp_cmd, resp_data);
+            int ret = DNA_ParseResponse(rx_data, wk2124_port[wk_port-1].rx_len, &resp_addr, resp_cmd, resp_data);
             
-            if(ret == DNA_OK) {
-                if(resp_addr == addr && strcmp(resp_cmd, cmd) == 0) {
-                    if(response) {
+            if(ret == DNA_OK) 
+            {
+                if(resp_addr == addr && strcmp(resp_cmd, cmd) == 0)
+                {
+                    if(response)
+                    {
                         strncpy(response, resp_data, resp_len);
                     }
                     return DNA_OK;
@@ -379,21 +403,24 @@ extern UART_HandleTypeDef huart1;
 
 void DNA_Test(uint8_t wk_port)
 {
+
+	//DNA_SendCommand(PORT1, 0x01, CMD_SET_ADDR, "01", NULL, 0);
+	//DNA_SendCommand(PORT1, 0x01, CMD_READ_STATUS, NULL, NULL, 0);
+
     DNA_Status_t status;
     int ret;
     
     // 初始化
     DNA_Init();
     WK2124_Init();
-    WK2124_Port_Init(1, 9600, 8, 1, 0);
-    WK2124_Port_Init(2, 9600, 8, 1, 0);
-    WK2124_Port_Init(3, 9600, 8, 1, 0);
-    WK2124_Port_Init(4, 9600, 8, 1, 0);
-    
+
     // 1. 设置电源地址(将地址0x10改为0x01)
-    ret = DNA_SetAddress(wk_port, 0x10, 0x01);
+    ret = DNA_SetAddress(wk_port, 0x01, 0x01);
     if(ret == DNA_OK) {
         printf("地址设置成功\r\n");
+    }
+    else{
+    	printf("地址设置失败%d\r\n",ret);
     }
     
     // 2. 设置为远程模式

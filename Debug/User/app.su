@@ -1,3 +1,8 @@
-../User/app.c:29:9:sleep_1ms	4	static
-../User/app.c:43:6:app_init	24	static
-../User/app.c:63:6:app_run	24	static
+../User/app.c:33:9:sleep_1ms	4	static
+../User/app.c:48:6:Flow_SendCommand1	16	static
+../User/app.c:54:6:Flow_SendCommand2	16	static
+../User/app.c:60:6:Flow_SendCommand3	16	static
+../User/app.c:66:9:Flow_CheckAck	24	static
+../User/app.c:80:6:MachineProcessTask	32	static
+../User/app.c:196:6:app_init	16	static
+../User/app.c:218:6:app_run	8	static

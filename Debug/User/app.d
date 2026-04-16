@@ -36,13 +36,13 @@ User/app.o: ../User/app.c ../User/app.h ../Core/Inc/main.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_tim_ex.h \
  ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h \
  ../Core/Inc/can.h ../Core/Inc/main.h \
- D:/HaerthWork/project/CEMainControl/CEMainControl/CANCMD/CANCmd.h \
- ../Core/Inc/adc.h ../Core/Inc/spi.h ../Core/Inc/tim.h \
- ../Core/Inc/usart.h \
- D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/wk2124.h \
- D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
- D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
- ../Core/Inc/stm32f4xx_it.h
+ D:/desktop/CEMainControl/CEMainControl/CANCMD/CANCmd.h ../Core/Inc/adc.h \
+ ../Core/Inc/spi.h ../Core/Inc/tim.h ../Core/Inc/usart.h \
+ D:/desktop/CEMainControl/CEMainControl/Hardwork/wk2124.h \
+ D:/desktop/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
+ D:/desktop/CEMainControl/CEMainControl/Hardwork/TPC116S8.h \
+ ../Core/Inc/stm32f4xx_it.h \
+ D:/desktop/CEMainControl/CEMainControl/Hardwork/DNA.h
 ../User/app.h:
 ../Core/Inc/main.h:
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h:
@@ -83,12 +83,13 @@ User/app.o: ../User/app.c ../User/app.h ../Core/Inc/main.h \
 ../Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h:
 ../Core/Inc/can.h:
 ../Core/Inc/main.h:
-D:/HaerthWork/project/CEMainControl/CEMainControl/CANCMD/CANCmd.h:
+D:/desktop/CEMainControl/CEMainControl/CANCMD/CANCmd.h:
 ../Core/Inc/adc.h:
 ../Core/Inc/spi.h:
 ../Core/Inc/tim.h:
 ../Core/Inc/usart.h:
-D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/wk2124.h:
-D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
-D:/HaerthWork/project/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
+D:/desktop/CEMainControl/CEMainControl/Hardwork/wk2124.h:
+D:/desktop/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
+D:/desktop/CEMainControl/CEMainControl/Hardwork/TPC116S8.h:
 ../Core/Inc/stm32f4xx_it.h:
+D:/desktop/CEMainControl/CEMainControl/Hardwork/DNA.h:

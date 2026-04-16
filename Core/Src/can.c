@@ -403,7 +403,7 @@ void CAN_Send_Msg(CAN_HandleTypeDef *hcan,uint8_t local_id,uint8_t target_id,uin
     }
 	else
 	{
-		printf("send cuscess,%d,%d!\r\n",uwTick,SysTick->VAL);
+		//printf("send cuscess,%d,%d!\r\n",uwTick,SysTick->VAL);
 	}
 }
 

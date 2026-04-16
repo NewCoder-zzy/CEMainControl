@@ -42,7 +42,7 @@ extern "C" {
 
 /* Exported macro ------------------------------------------------------------*/
 /* USER CODE BEGIN EM */
-extern uint32_t RS485Flag;
+
 /* USER CODE END EM */
 
 /* Exported functions prototypes ---------------------------------------------*/
