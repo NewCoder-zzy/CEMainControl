@@ -5,6 +5,8 @@
 #include <string.h>
 
 uint8_t rx_complete = 0;
+#define MODE_Remote  1
+#define MODE_Local   0
 
 /**
  * @brief 清空接收缓冲区 (新增函数)是否需要
@@ -125,30 +127,43 @@ static int DNA_ParseResponse(uint8_t* response, uint16_t len,
     // 提取数据部分(去掉末尾的逗号)
     if(out_data) 
     {
-        // 提取协议中的 ARG1 字段（第三个字段）
-        uint16_t start = 0;
-        int comma_count = 0;  // 增加逗号计数
+    	// 提取：第3个逗号 和 最后一个逗号 之间的数据
+    	uint16_t start = 0;
+    	uint16_t end = 0;
+    	int comma_count = 0;
 
-        for(uint16_t i = 0; i < data_len; i++) 
-        {
-            if(data_part[i] == ',')
-            {
-                comma_count++;  // 每遇到一个逗号 +1
+    	// 第一步：遍历找到所有逗号，记录第3个逗号位置 + 最后一个逗号位置
+    	for(uint16_t i = 0; i < data_len; i++)
+    	{
+    	    if(data_part[i] == ',')
+    	    {
+    	        comma_count++;
 
-                if(comma_count == 2)
-                {
-                    // 第2个逗号 → 记录开始位置
-                    start = i + 1;
-                }
-                else if(comma_count == 3)
-                {
-                    // 第3个逗号 → 拷贝中间内容
-                    strncpy(out_data, data_part + start, i - start);
-                    out_data[i - start] = '\0';
-                    break;
-                }
-            }
-        }
+    	        // 第3个逗号 → 记录起始位置（逗号后一位）
+    	        if(comma_count == 2)
+    	        {
+    	            start = i + 1;
+    	        }
+
+    	        // 每次遇到逗号都更新 end → 最终 end = 最后一个逗号的位置
+    	        end = i;
+    	    }
+    	}
+
+    	// 第二步：拷贝 start 到 end 之间的内容（第3个逗号 ~ 最后一个逗号）
+    	if(comma_count >= 2 && start < end)
+    	{
+    	    uint16_t copy_len = end - start;
+
+    	    // 安全拷贝（防止越界）
+    	    strncpy(out_data, data_part + start, copy_len);
+    	    out_data[copy_len] = '\0';
+    	}
+    	else
+    	{
+    	    // 没找到 → 清空
+    	    out_data[0] = '\0';
+    	}
     }
     
     return DNA_OK;
@@ -179,7 +194,7 @@ int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* 
 {
     uint8_t tx_cmd[32];
     uint16_t tx_len;
-    uint8_t rx_data[32];
+    uint8_t rx_data[32] = {0};
     uint16_t rx_index = 0;
     uint32_t tick_start;
     
@@ -221,8 +236,8 @@ int DNA_SendCommand(uint8_t wk_port, uint8_t addr, const char* cmd, const char* 
             
             // 解析响应
             uint8_t resp_addr;
-            char resp_cmd[4];
-            char resp_data[32];
+            char resp_cmd[2] = {0};
+            char resp_data[32] = {0};
             int ret = DNA_ParseResponse(rx_data, wk2124_port[wk_port-1].rx_len, &resp_addr, resp_cmd, resp_data);
             
             if(ret == DNA_OK) 
@@ -288,11 +303,16 @@ int DNA_ReadStatus(uint8_t wk_port,uint8_t addr, DNA_Status_t *status)
         // ARG2: 状态字
         token = strtok(NULL, ",");
         if(token) {
-            status->status_word = atol(token);
+        	status->status_word = strtoul(token, NULL, 10);
             
             // 解析状态字
-            status->hv_on = (status->status_word >> 4) & 1;     // bit4
-            status->interlock = (status->status_word >> 27) & 1; // bit27
+            status->over_curr = (status->status_word >> 1) & 1;     // bit1
+            status->over_volt = (status->status_word >> 3) & 1;     // bit3
+            status->hv_on = (status->status_word >> 4) & 1;     	// bit4
+            status->power_err = (status->status_word >> 26) & 1;	// bit26
+            status->interlock = (status->status_word >> 27) & 1;	// bit27
+            status->hv_off = (status->status_word >> 28) & 1;		// bit28
+            status->over_power = (status->status_word >> 30) & 1;	// bit30
         }
         
         return DNA_OK;
@@ -417,41 +437,68 @@ void DNA_Test(uint8_t wk_port)
     // 1. 设置电源地址(将地址0x10改为0x01)
     ret = DNA_SetAddress(wk_port, 0x01, 0x01);
     if(ret == DNA_OK) {
-        printf("地址设置成功\r\n");
+        printf("address set success\r\n");
     }
     else{
-    	printf("地址设置失败%d\r\n",ret);
+    	printf("address set error = %d\r\n",ret);
     }
     
     // 2. 设置为远程模式
-    ret = DNA_SetMode(wk_port, 0x01, 1);
+    ret = DNA_SetMode(wk_port, 0x01, MODE_Remote);
     if(ret == DNA_OK) {
-        printf("远程模式设置成功\r\n");
-    }
+    	printf("Remote Mode set success\r\n");
+	}
+	else{
+		printf("Remote Mode set error = %d\r\n",ret);
+	}
     
-    // 3. 设置给定值(1000对应约1.83V输出)
-    ret = DNA_SetGiven(wk_port, 0x01, 1000, 500);
+    // 3. 设置给定值(1000对应约1.83V输出)  //电压量程20Kv对应54600
+    ret = DNA_SetGiven(wk_port, 0x01, 1365, 50000);
     if(ret == DNA_OK) {
-        printf("给定值设置成功\r\n");
+    	printf("Value set success\r\n");
+    }
+    else{
+    	printf("Value set error\r\n");
     }
     
     // 4. 开启高压
     ret = DNA_HVControl(wk_port, 0x01, 1);
     if(ret == DNA_OK) {
-        printf("高压开启成功\r\n");
+        printf("Open success\r\n");
     }
-    
+    else{
+    	printf("Open error\r\n");
+    }
     // 5. 读取状态
     ret = DNA_ReadStatus(wk_port, 0x01, &status);
     if(ret == DNA_OK) {
-        printf("远程模式: %d, 高压状态: %d, 互锁: %d\r\n",
-               status.remote_mode, status.hv_on, status.interlock);
+        printf("mode: %d, hv_state: on = %d,off = %d\r\n",status.remote_mode, status.hv_on, status.hv_off);
+        printf("power err: %d, lock: %d\r\n",status.power_err,status.interlock);
+        printf("curr state: %d, volt state: %d, power state: %d\r\n",status.over_curr, status.over_volt, status.over_power);
+    }
+
+    //6. 关闭高压
+    ret = DNA_HVControl(wk_port, 0x01, 0);
+    if(ret == DNA_OK) {
+        printf("Close success\r\n");
+    }
+    else{
+    	printf("Close error\r\n");
     }
     
-    // 6. 读取给定值
+
+    // 7. 读取状态
+    ret = DNA_ReadStatus(wk_port, 0x01, &status);
+    if(ret == DNA_OK) {
+        printf("mode: %d, hv_state: on = %d,off = %d\r\n",status.remote_mode, status.hv_on, status.hv_off);
+        printf("power err: %d, lock: %d\r\n",status.power_err,status.interlock);
+        printf("curr state: %d, volt state: %d, power state: %d\r\n",status.over_curr, status.over_volt, status.over_power);
+    }
+    
+    // 8. 读取给定值
     uint16_t hv, curr;
     ret = DNA_ReadGiven(wk_port, 0x01, &hv, &curr);
     if(ret == DNA_OK) {
-        printf("高压给定: %d, 电流给定: %d\r\n", hv, curr);
+        printf("hv set: %d, curr set: %d\r\n", hv, curr);
     }
 }

@@ -206,14 +206,7 @@ void app_init(void)
 		set_dac_volt(i,0x3FFF);
 	}
 
-	// uint8_t test_data[8] = {0x01,0x02,0x03,0x04,0x05,0x06,0x07,0x08};
-	// WK2124_SendArray(PORT1, test_data, 8);
-	// WK2124_SendArray(PORT2, test_data, 8);
-	// WK2124_SendArray(PORT3, test_data, 8);
-	// WK2124_SendArray(PORT4, test_data, 8);
-
-
-	DNA_Test(4);
+	//DNA_Test(4);
 }
 void app_run(void)
 {

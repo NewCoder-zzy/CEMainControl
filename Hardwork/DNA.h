@@ -46,7 +46,12 @@ typedef struct {
     uint16_t hv_feedback;       // 高压反馈
     uint16_t current_feedback;  // 电流反馈
     uint8_t interlock;          // 互锁状态
-    uint8_t hv_on;              // 高压开关状态
+    uint8_t hv_on;              // 高压开状态
+    uint8_t hv_off;              // 高压关状态
+    uint8_t over_curr;			// 过流
+	uint8_t over_volt;			// 过压
+	uint8_t over_power;			// 过功率
+	uint8_t power_err;			// 电源故障
 } DNA_Status_t;
 
 extern uint16_t rx_len;
