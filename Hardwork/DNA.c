@@ -453,7 +453,7 @@ void DNA_Test(uint8_t wk_port)
 	}
     
     // 3. 设置给定值(1000对应约1.83V输出)  //电压量程20Kv对应54600
-    ret = DNA_SetGiven(wk_port, 0x01, 1365, 50000);
+    ret = DNA_SetGiven(wk_port, 0x01, 5460, 50000);
     if(ret == DNA_OK) {
     	printf("Value set success\r\n");
     }
